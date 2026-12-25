@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#131311" />
+  <title>Mim</title>
+  <link rel="icon" href="/mim.svg" type="image/svg+xml" />
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 20 20"><path d="M5.5 3h9v14L10 13.4 5.5 17z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 20 20"><path d="M2.5 4.5h5l1.8 2.2h8.2v9h-15z"/></symbol>
+    <symbol id="i-board" viewBox="0 0 20 20"><path d="M3 4h3.6v12H3zM8.2 4h3.6v8.5H8.2zM13.4 4H17v5h-3.6z"/></symbol>
+    <symbol id="i-note" viewBox="0 0 20 20"><path d="M4 3h8.4L16 6.6V17H4zM7 9.2h6M7 12.6h6"/></symbol>
+    <symbol id="i-graph" viewBox="0 0 20 20"><path d="M9.4 9.2 6 6.4M11.2 9.4l3.2-2.2M9.6 11.6 8 14.6"/><circle cx="10.2" cy="10.2" r="1.7"/><circle cx="4.8" cy="5.4" r="1.7"/><circle cx="15.6" cy="6.2" r="1.7"/><circle cx="7.4" cy="15.8" r="1.7"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 20 20"><path d="M3.8 3.8h12.4v8.4l-4 4H3.8zM16.2 12.2h-4v4M7 7.6h6M7 10.6h3"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 20 20"><path d="M7.2 3v4M12.8 3v4M5 7h10v2.6a5 5 0 0 1-10 0zM10 14.6V18"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 20 20"><path d="M3.8 6h12.4M7.8 6V3.8h4.4V6M5.4 6l.8 10.6h7.6L14.6 6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5"/><path d="m12.6 12.6 4 4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 20 20"><path d="M4 10h12"/></symbol>
+    <symbol id="i-x" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></symbol>
+    <symbol id="i-check" viewBox="0 0 20 20"><path d="m4.4 10.6 3.8 3.8 7.4-8.6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 20 20"><path d="M7.4 7.4H16V16H7.4zM12.6 7.4V4H4v8.6h3.4"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 20 20"><path d="m4 16 .9-3.6 8.3-8.2 2.6 2.6-8.2 8.3z"/></symbol>
+    <symbol id="i-open" viewBox="0 0 20 20"><path d="M8.4 5H4v11h11v-4.4M11.4 4H16v4.6M16 4l-7 7"/></symbol>
+    <symbol id="i-back" viewBox="0 0 20 20"><path d="m12 4.6-5.4 5.4 5.4 5.4"/></symbol>
+    <symbol id="i-next" viewBox="0 0 20 20"><path d="m8 4.6 5.4 5.4L8 15.4"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 20 20"><path d="M16 8.2A6.3 6.3 0 0 0 4.6 6.6M4.2 3.4v3.4h3.4M4 11.8a6.3 6.3 0 0 0 11.4 1.6M15.8 16.6v-3.4h-3.4"/></symbol>
+    <symbol id="i-theme" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.4"/><path d="M10 3.6a6.4 6.4 0 0 1 0 12.8z" fill="currentColor"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 20 20"><path d="M7 4.6 3.4 8.2 7 11.8M3.4 8.2h8.4a4 4 0 0 1 0 8H8"/></symbol>
+  </svg>
+
+  <aside class="side">
+    <div class="brand"><svg class="logo" viewBox="24 14 80 96" aria-hidden="true"><path d="M26 94V36h17l22 30 18-24.500V68L65 91 43 61.500V94z"/><path class="ribbon" d="M85 14h19v96l-9.500-10L85 110z"/></svg><span>Mim</span>
+      <details class="menu" id="new-menu">
+        <summary class="icon-btn" title="Yeni ekle" aria-label="Yeni ekle"><svg class="i"><use href="#i-plus"/></svg></summary>
+        <div class="menu-list">
+          <button data-act="openProjectModal">Yeni proje</button>
+          <button data-act="focusQuickTask">Yeni görev</button>
+          <button data-act="openMemoryModal">Yeni tecrübe</button>
+          <button data-act="focusInbox">Yeni not</button>
+        </div>
+      </details>
+    </div>
+    <button class="ask-search" data-act="openSearch" title="Ara (Ctrl K)"><svg class="i"><use href="#i-search"/></svg><span>Ara</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Bölümler">
+      <button class="nav-btn" data-view="dashboard" data-act="switchView" data-args='["dashboard"]' title="Kaldığın yer"><svg class="i"><use href="#i-mark"/></svg><span>Kaldığın yer</span></button>
+      <button class="nav-btn" data-view="projects" data-act="switchView" data-args='["projects"]' title="Projeler"><svg class="i"><use href="#i-folder"/></svg><span>Projeler</span><b id="nav-count-projects"></b></button>
+      <button class="nav-btn" data-view="kanban" data-act="switchView" data-args='["kanban"]' title="Görevler"><svg class="i"><use href="#i-board"/></svg><span>Görevler</span><b id="nav-count-tasks"></b></button>
+      <button class="nav-btn" data-view="memories" data-act="switchView" data-args='["memories"]' title="Tecrübeler"><svg class="i"><use href="#i-note"/></svg><span>Tecrübeler</span><b id="nav-count-memories"></b></button>
+      <button class="nav-btn" data-view="inbox" data-act="switchView" data-args='["inbox"]' title="Notlar"><svg class="i"><use href="#i-inbox"/></svg><span>Notlar</span><b id="nav-count-inbox"></b></button>
+      <button class="nav-btn" data-view="graph" data-act="switchView" data-args='["graph"]' title="Harita"><svg class="i"><use href="#i-graph"/></svg><span>Harita</span></button>
+      <h2 id="side-projects-title">Aktif projeler</h2>
+      <div id="side-projects" role="group" aria-labelledby="side-projects-title"></div>
+      <h2>Sistem</h2>
+      <button class="nav-btn" data-view="mcp" data-act="switchView" data-args='["mcp"]' title="AI bağlantısı"><svg class="i"><use href="#i-plug"/></svg><span>AI bağlantısı</span></button>
+      <button class="nav-btn" data-view="trash" data-act="switchView" data-args='["trash"]' title="Çöp ve yedek"><svg class="i"><use href="#i-trash"/></svg><span>Çöp ve yedek</span><b id="nav-count-trash"></b></button>
+    </nav>
+    <div class="side-foot">
+      <span id="sync-status" role="status">Bağlanıyor…</span>
+      <button class="icon-btn" data-act="refreshState" data-args='[true]' title="Dosyaları yeniden oku" aria-label="Dosyaları yeniden oku"><svg class="i"><use href="#i-sync"/></svg></button>
+      <button class="icon-btn" id="theme-btn" data-act="toggleTheme" title="Koyu / açık tema" aria-label="Koyu / açık tema"><svg class="i"><use href="#i-theme"/></svg></button>
+    </div>
+  </aside>
+
+  <main class="main" id="main" tabindex="-1">
+      <div id="warnings-banner" class="warn" role="alert" style="display:none;"></div>
+
+      <section id="view-dashboard" class="view active" aria-label="Kaldığın yer">
+        <div class="page">
+          <div class="title"><h1>Kaldığın yer</h1><div id="home-waiting" class="waiting"></div></div>
+          <div class="focus" id="home-focus"></div>
+          <div id="home-others"></div>
+          <div class="two">
+            <section>
+              <div class="head"><h2>Son tecrübeler</h2><button id="dash-memories-all" class="link" data-act="switchView" data-args='["memories"]'>Tümü</button></div>
+              <div id="dash-memories-list" class="rows"></div>
+            </section>
+            <section>
+              <div class="head"><h2>Günlük</h2></div>
+              <div id="dash-logs-list" class="log"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-projects" class="view">
+        <div class="page">
+          <div class="title"><h1>Projeler</h1>
+            <div class="seg" id="project-filters" role="group" aria-label="Durum"></div>
+            <button class="btn" data-act="openProjectModal"><svg class="i"><use href="#i-plus"/></svg>Yeni proje</button>
+          </div>
+          <div id="all-projects-grid"></div>
+        </div>
+      </section>
+
+      <section id="view-project" class="view"><div class="page" id="project-page"></div></section>
+
+      <section id="view-kanban" class="view">
+        <div class="page">
+          <div class="title"><h1>Görevler</h1>
+            <select id="kanban-project-filter" class="field" aria-label="Projeye göre süz"></select>
+          </div>
+          <div class="quick">
+            <input id="quick-task-title" aria-label="Yeni görev" placeholder="Yeni görev yaz, Enter'a bas" />
+            <select id="quick-task-project" aria-label="Görevin projesi"></select>
+            <select id="quick-task-priority" aria-label="Öncelik">
+              <option value="normal">Normal öncelik</option>
+              <option value="yuksek">Yüksek öncelik</option>
+              <option value="dusuk">Düşük öncelik</option>
+            </select>
+            <select id="quick-task-when" aria-label="Son tarih">
+              <option value="">Tarihsiz</option>
+              <option value="0">Bugün</option>
+              <option value="1">Yarın</option>
+              <option value="7">Haftaya</option>
+              <option value="pick">Tarih seç…</option>
+            </select>
+            <input id="quick-task-due" type="date" aria-label="Son tarihi seç" hidden />
+            <button class="btn btn-primary" data-act="addQuickTask">Ekle</button>
+          </div>
+          <div class="seg" id="kanban-tabs" role="group" aria-label="Sütun">
+            <button class="active" data-act="showKanbanCol" data-args='["todo"]'>Yapılacak <b></b></button>
+            <button data-act="showKanbanCol" data-args='["doing"]'>Devam ediyor <b></b></button>
+            <button data-act="showKanbanCol" data-args='["done"]'>Tamamlandı <b></b></button>
+          </div>
+          <div class="board kanban-board" data-col="todo">
+            <div class="kanban-col" data-status="todo"><h2>Yapılacak <b id="count-todo">0</b></h2><div id="col-todo"></div></div>
+            <div class="kanban-col" data-status="doing"><h2>Devam ediyor <b id="count-doing">0</b></h2><div id="col-doing"></div></div>
+            <div class="kanban-col" data-status="done"><h2>Tamamlandı <b id="count-done">0</b></h2><div id="col-done"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-memories" class="view">
+        <div class="page">
+          <div class="title"><h1>Tecrübeler</h1>
+            <button class="btn" data-act="openMemoryModal"><svg class="i"><use href="#i-plus"/></svg>Yeni tecrübe</button>
+          </div>
+          <div class="find">
+            <label><svg class="i"><use href="#i-search"/></svg><input id="memory-search" type="search" class="field" placeholder="Tecrübelerde ara" aria-label="Tecrübelerde ara" autocomplete="off" /></label>
+            <div class="seg" id="memory-filters" role="group" aria-label="Kategori"></div>
+          </div>
+          <div class="reader">
+            <div id="memories-list-col" class="rows"></div>
+            <article id="memory-detail-col" class="card" tabindex="-1" aria-label="Seçili tecrübe"></article>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-inbox" class="view">
+        <div class="page">
+          <div class="title"><h1>Notlar</h1></div>
+          <div class="notes">
+            <div class="paper new">
+              <textarea id="inbox-text" rows="4" aria-label="Yeni not" placeholder="Bir not yaz…"></textarea>
+              <footer><span>Ctrl + Enter</span><button class="btn btn-primary" data-act="addInboxNote">Kaydet</button></footer>
+            </div>
+            <div id="inbox-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-graph" class="view">
+        <div class="page">
+          <div class="map" id="map" role="group" aria-label="Projeler, tecrübeler ve görevler arasındaki bağlar">
+            <div class="map-world" id="map-world"><svg id="map-lines" aria-hidden="true"></svg><div id="map-nodes"></div></div>
+            <p id="map-empty" hidden>Proje ve tecrübe ekledikçe harita burada büyür.</p>
+            <div class="map-zoom">
+              <button class="icon-btn" data-act="zoomMap" data-args='[0.77]' title="Uzaklaş" aria-label="Uzaklaş"><svg class="i"><use href="#i-minus"/></svg></button>
+              <button data-act="fitMap" title="Haritanın tamamını göster">Sığdır</button>
+              <button class="icon-btn" data-act="zoomMap" data-args='[1.3]' title="Yakınlaş" aria-label="Yakınlaş"><svg class="i"><use href="#i-plus"/></svg></button>
+            </div>
+            <aside class="map-card" id="graph-inspector" aria-label="Seçilen kayıt" hidden></aside>
+          </div>
+          <div class="title" id="map-title"><h1>Harita</h1>
+            <div class="map-show" role="group" aria-label="Haritada göster">
+              <button id="map-show-memory" data-act="toggleMapKind" data-args='["memory"]'><svg class="i"><use href="#i-note"/></svg>Tecrübeler</button>
+              <button id="map-show-task" data-act="toggleMapKind" data-args='["task"]'><i class="dot"></i>Açık görevler</button>
+            </div>
+            <button class="btn" data-act="recenterGraph" title="Taşıdıklarını da başa alır">Yeniden diz</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-mcp" class="view">
+        <div class="page">
+          <div class="title"><h1>AI bağlantısı</h1><button class="btn" data-act="tryConnection">Hafızayı dene</button></div>
+          <div class="two wide-left">
+            <div>
+              <h2>Araçların</h2>
+              <div id="ai-tools" class="card ai-tools"></div>
+            </div>
+            <div>
+              <h2>Bağlanan araç ne yapar?</h2>
+              <ul class="plain can">
+                <li><svg class="i"><use href="#i-check"/></svg>Projelerini ve nerede kaldığını okur</li>
+                <li><svg class="i"><use href="#i-check"/></svg>İş bitince kaldığın yeri günceller</li>
+                <li><svg class="i"><use href="#i-check"/></svg>Eski çözümlerde arar, yenisini kaydeder</li>
+                <li><svg class="i"><use href="#i-check"/></svg>Görev ekler, Notlar'a not bırakır</li>
+                <li><svg class="i"><use href="#i-x"/></svg>Hiçbir kaydı silemez</li>
+              </ul>
+            </div>
+          </div>
+          <div id="agents-box" class="agents">
+            <div class="head"><h2>Ortak kurallar</h2>
+              <div class="actions when-reading"><button class="link" data-act="editAgentsMd">Düzenle</button></div>
+              <div class="actions when-editing"><button class="btn" data-act="cancelAgentsMd">Vazgeç</button><button class="btn btn-primary" data-act="saveAgentsMd">Kaydet</button></div>
+            </div>
+            <p class="hint">Bağlı her araç oturum başında bu metni okur. Dosyası: <code>99_Sistem/AGENTS.md</code></p>
+            <div id="agents-md-note" class="draft" role="status" style="display:none;"></div>
+            <div id="agents-md-view" class="card md when-reading"></div>
+            <textarea id="agents-md-editor" class="field code when-editing" rows="26" aria-label="Ortak kurallar" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-trash" class="view">
+        <div class="page narrow">
+          <div class="title"><h1>Çöp ve yedek</h1></div>
+          <div class="backup card">
+            <div><h2>Otomatik yedek</h2><p id="backup-status">Yedek durumu okunuyor…</p></div>
+            <button class="btn" id="backup-now" data-act="backupNow">Şimdi yedekle</button>
+            <div><h2>Dışarıya kopya</h2><p id="copy-status"></p></div>
+            <button class="btn" data-act="exportCopy">Kopya çıkar</button>
+            <p class="hint">Kayıtların burada duruyor: <code id="vault-path-label"></code></p>
+          </div>
+          <div class="head"><h2 id="trash-title">Silinenler</h2><button class="link danger" id="empty-trash-btn" data-act="emptyTrash">Çöpü boşalt</button></div>
+          <div id="trash-list" class="rows"></div>
+          <button class="link" id="trash-more" data-act="showAllTrash">Hepsini göster</button>
+          <div id="history-box">
+            <div class="head"><h2>Eski sürümler</h2></div>
+            <p class="hint">Bir kaydı yanlışlıkla bozduysan eski hâline buradan bak. Görevler bu listede yer almaz.</p>
+            <div id="history-list" class="rows"></div>
+            <button class="link" id="history-more" data-act="moreHistory">Daha eskiler</button>
+          </div>
+        </div>
+      </section>
+  </main>
+
+  <div class="modal-backdrop sheet" id="project-modal">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="project-modal-title">
+      <div class="modal-head"><h2 id="project-modal-title"></h2><button class="icon-btn" data-act="closeModal" data-args='["project-modal"]' aria-label="Kapat"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <div class="modal-body">
+        <div id="pm-title-box"><label for="pm-title">Proje adı</label><input id="pm-title" class="field" placeholder="Fatura takip paneli" /></div>
+        <label for="pm-where">Nerede kaldım?</label><textarea id="pm-where" class="field" rows="3" placeholder="Giriş ekranı bitti, token yenilemede kaldım."></textarea>
+        <label for="pm-next">Sıradaki adım</label><textarea id="pm-next" class="field" rows="2" placeholder="Token yenileme testini yaz."></textarea>
+        <label for="pm-progress">İlerleme: %<span id="pm-prog-val">0</span></label><input id="pm-progress" type="range" min="0" max="100" value="0" />
+        <div class="form-row">
+          <div><label for="pm-status">Durum</label><select id="pm-status" class="field"><option value="aktif">Aktif</option><option value="beklemede">Beklemede</option><option value="tamamlandi">Tamamlandı</option></select></div>
+          <div><label for="pm-last-ai">Son çalışan</label><select id="pm-last-ai" class="field"><option value="Ben">Ben</option><option value="Claude">Claude</option><option value="Antigravity">Antigravity</option><option value="Cursor">Cursor</option><option value="GPT">GPT / Codex</option></select></div>
+        </div>
+        <details id="pm-more">
+          <summary><svg class="i"><use href="#i-next"/></svg><span id="pm-more-label"></span></summary>
+          <label for="pm-stack">Teknolojiler</label><input id="pm-stack" class="field" placeholder="Next.js, PostgreSQL" />
+          <label for="pm-repo">Klasör</label><input id="pm-repo" class="field" placeholder="~/projeler/fatura" />
+          <label for="pm-body">Notlar <span>Markdown, [[bağlantı]] yazılabilir</span></label><textarea id="pm-body" class="field code" rows="12"></textarea>
+        </details>
+      </div>
+      <div class="modal-foot"><button id="pm-delete-btn" class="link danger" data-act="deleteCurrentProject">Projeyi sil</button><button class="btn" data-act="closeModal" data-args='["project-modal"]'>Vazgeç</button><button class="btn btn-primary" data-act="submitProjectForm">Kaydet</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop sheet" id="memory-modal">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="memory-modal-title">
+      <div class="modal-head"><h2 id="memory-modal-title"></h2><button class="icon-btn" data-act="closeModal" data-args='["memory-modal"]' aria-label="Kapat"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <div class="modal-body">
+        <label for="mm-title">Başlık</label><input id="mm-title" class="field" placeholder="CORS hatasının çözümü" />
+        <div class="form-row">
+          <div><label for="mm-category">Kategori</label><select id="mm-category" class="field"><option value="hata-cozumu">Hata çözümü</option><option value="mimari-karar">Mimari karar</option><option value="kod-sablonu">Kod şablonu</option><option value="kural">Kural</option><option value="arastirma">Araştırma</option></select></div>
+          <div><label for="mm-ai">Kaydeden</label><select id="mm-ai" class="field"><option value="Ben">Ben</option><option value="Claude">Claude</option><option value="Antigravity">Antigravity</option><option value="Cursor">Cursor</option><option value="GPT">GPT / Codex</option></select></div>
+        </div>
+        <label for="mm-body">İçerik <span>Markdown, [[bağlantı]] yazılabilir</span></label><textarea id="mm-body" class="field code" rows="14"></textarea>
+        <span class="label">Bağlı projeler</span><div id="mm-projects" class="checks" role="group" aria-label="Bağlı projeler"></div>
+        <label for="mm-tags">Etiketler <span>virgülle ayır</span></label><input id="mm-tags" class="field" placeholder="docker, deploy" />
+      </div>
+      <div class="modal-foot"><button class="btn" data-act="closeModal" data-args='["memory-modal"]'>Vazgeç</button><button class="btn btn-primary" data-act="submitMemoryForm">Kaydet</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop sheet" id="task-modal">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+      <div class="modal-head"><h2 id="task-modal-title">Görevi düzenle</h2><button class="icon-btn" data-act="closeModal" data-args='["task-modal"]' aria-label="Kapat"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <div class="modal-body">
+        <label for="tm-title">Görev</label><input id="tm-title" class="field" />
+        <label for="tm-project">Proje</label><select id="tm-project" class="field"></select>
+        <label for="tm-status">Durum</label><select id="tm-status" class="field"><option value="todo">Yapılacak</option><option value="doing">Devam ediyor</option><option value="done">Tamamlandı</option></select>
+        <div class="form-row">
+          <div><label for="tm-priority">Öncelik</label><select id="tm-priority" class="field"><option value="normal">Normal</option><option value="yuksek">Yüksek</option><option value="dusuk">Düşük</option></select></div>
+          <div><label for="tm-due">Son tarih</label><input id="tm-due" type="date" class="field" /><div class="due-hint" id="tm-due-hint"></div></div>
+        </div>
+      </div>
+      <div class="modal-foot"><button class="link danger" data-act="deleteCurrentTask">Görevi sil</button><button class="btn" data-act="closeModal" data-args='["task-modal"]'>Vazgeç</button><button class="btn btn-primary" data-act="submitTaskForm">Kaydet</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop palette" id="search-modal">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-label="Ara">
+      <div class="palette-in">
+        <svg class="i"><use href="#i-search"/></svg>
+        <input id="global-search" type="search" role="combobox" aria-expanded="true" aria-controls="search-results-banner" aria-label="Tüm beyinde ara" placeholder="Proje, tecrübe, görev veya not ara" autocomplete="off" spellcheck="false" />
+        <kbd>Esc</kbd>
+      </div>
+      <div id="search-results-banner" class="results" role="listbox" aria-label="Sonuçlar"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop sheet" id="old-modal">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="old-title">
+      <div class="modal-head"><h2 id="old-title"></h2><button class="icon-btn" data-act="closeModal" data-args='["old-modal"]' aria-label="Kapat"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <div class="modal-body"><p id="old-when" class="hint"></p><div id="old-body" class="md"></div></div>
+      <div id="old-foot" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirm-modal">
+    <div class="modal-box ask" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <h2 id="confirm-title"></h2>
+      <div id="confirm-text"></div>
+      <div class="modal-foot"><button class="btn" id="confirm-cancel" data-act="answerConfirm" data-args='[false]'>Vazgeç</button><button class="btn btn-danger" id="confirm-ok" data-act="answerConfirm" data-args='[true]'>Tamam</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

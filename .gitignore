@@ -1,0 +1,5 @@
+# Kişisel hafıza kod deposuna girmez; vault/ kendi git geçmişini tutar.
+vault/
+__pycache__/
+*.pyc
+.claude/

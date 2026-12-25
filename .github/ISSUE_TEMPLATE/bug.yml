@@ -1,0 +1,21 @@
+name: Bug / Hata
+description: Something doesn't work / Bir şey çalışmıyor
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please don't paste real notes, passwords or API keys. / Gerçek not, şifre ya da API anahtarı yapıştırma."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? / Ne oldu, ne bekliyordun?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Adımlar
+  - type: input
+    id: env
+    attributes:
+      label: System, Python version, AI tool / Sistem, Python sürümü, AI aracı
