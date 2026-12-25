@@ -150,7 +150,8 @@ class BrainApp(Gtk.Application):
         view.load_alternate_html(
             f"<html lang=tr><body style='background:{FRAME};color:#dad9d7;font:16px sans-serif;display:grid;place-content:center;"
             "height:95vh;text-align:center'><h2>Sunucuya ulaşılamadı</h2>"
-            "<p>Pencereyi kapatıp uygulamayı yeniden aç. Kayıtların yerinde duruyor.</p></body></html>", uri, None)
+            "<p>Pencereyi kapatıp uygulamayı yeniden aç. Kayıtların yerinde duruyor.</p>"
+            "<p lang=en>Can't reach the server. Close this window and start Mim again. Your records are safe.</p></body></html>", uri, None)
         return True
 
     # -- kapanış ------------------------------------------------------------- #

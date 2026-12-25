@@ -13,17 +13,17 @@ let selectedMemorySlug = null;
 let draggedTaskId = null;
 
 const CATEGORY_LABELS = {
-  "hata-cozumu": "Hata çözümü", "mimari-karar": "Mimari karar", "kod-sablonu": "Kod şablonu",
-  "kural": "Kural", "arastirma": "Araştırma", "tecrube": "Tecrübe",
+  "hata-cozumu": tr("Hata çözümü"), "mimari-karar": tr("Mimari karar"), "kod-sablonu": tr("Kod şablonu"),
+  "kural": tr("Kural"), "arastirma": tr("Araştırma"), "tecrube": tr("Tecrübe"),
 };
-const STATUS_LABELS = { aktif: "Aktif", beklemede: "Beklemede", tamamlandi: "Tamamlandı" };
-const TRASH_KINDS = { proje: "Proje", tecrube: "Tecrübe", gorev: "Görev", "hizli-not": "Not" };
+const STATUS_LABELS = { aktif: tr("Aktif"), beklemede: tr("Beklemede"), tamamlandi: tr("Tamamlandı") };
+const TRASH_KINDS = { proje: tr("Proje"), tecrube: tr("Tecrübe"), gorev: tr("Görev"), "hizli-not": tr("Not") };
 
 const FIELD_LABELS = {
-  title: "Ad", status: "Durum", progress: "İlerleme", last_ai: "AI modeli", ai_model: "AI modeli",
-  where_i_left: "Nerede kaldım", next_step: "Sıradaki adım", stack: "Teknolojiler", repo_path: "Klasör",
-  body: "Notlar", category: "Kategori", projects: "Bağlı projeler", tags: "Etiketler",
-  project: "Proje", priority: "Öncelik", due: "Son tarih",
+  title: tr("Ad"), status: tr("Durum"), progress: tr("İlerleme"), last_ai: tr("AI modeli"), ai_model: tr("AI modeli"),
+  where_i_left: tr("Nerede kaldım"), next_step: tr("Sıradaki adım"), stack: tr("Teknolojiler"), repo_path: tr("Klasör"),
+  body: tr("Notlar"), category: tr("Kategori"), projects: tr("Bağlı projeler"), tags: tr("Etiketler"),
+  project: tr("Proje"), priority: tr("Öncelik"), due: tr("Son tarih"),
 };
 
 // Başka cihazdan açılınca bu bilgisayarın dosya yöneticisini açan düğmeler gizlenir
@@ -54,6 +54,8 @@ function act(name, ...args) {
 const icon = (name) => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const iconBtn = (name, label, action, cls = "") =>
   `<button class="icon-btn ${cls}" ${action} title="${label}" aria-label="${label}">${icon(name)}</button>`;
+const who = (name) => escapeHtml(name === "Ben" ? tr("Ben") : trServer(name));
+const RESTORE = LANG === "en" ? "Restore" : tr("Geri al"); // çöpten geri almak, İngilizcede "Undo" değildir
 const category = (c) => escapeHtml(CATEGORY_LABELS[c] || c);
 const mark = `<i class="mark" aria-hidden="true"></i>`;
 
@@ -97,7 +99,7 @@ const dayDiff = (d) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.get
 function shortDate(d) {
   const opts = { day: "numeric", month: "short" };
   if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
-  return d.toLocaleDateString("tr-TR", opts);
+  return d.toLocaleDateString(LOCALE, opts);
 }
 
 function agoText(str) {
@@ -105,11 +107,11 @@ function agoText(str) {
   if (!d) return String(str || "");
   const min = Math.floor((Date.now() - d) / 6e4);
   const days = -dayDiff(d);
-  if (min < 2) return "az önce";
-  if (min < 60) return `${min} dk önce`;
-  if (days === 0) return `${Math.floor(min / 60)} saat önce`;
-  if (days === 1) return "dün";
-  return days < 7 ? `${days} gün önce` : shortDate(d);
+  if (min < 2) return tr("az önce");
+  if (min < 60) return tr("{0} dk önce", min);
+  if (days === 0) return tr("{0} saat önce", Math.floor(min / 60));
+  if (days === 1) return tr("dün");
+  return days < 7 ? tr("{0} gün önce", days) : shortDate(d);
 }
 
 const ago = (str) => `<time data-at="${escapeHtml(str)}" title="${escapeHtml(str)}">${escapeHtml(agoText(str))}</time>`;
@@ -118,8 +120,8 @@ function dueHtml(t) {
   const d = parseDate(t.due);
   if (!d) return "";
   const days = dayDiff(d);
-  const text = days < -1 ? `${-days} gün gecikti` : days === -1 ? "dünden kaldı" : days === 0 ? "bugün" : days === 1 ? "yarın" : shortDate(d);
-  return `<span class="${days < 0 && t.status !== "done" ? "late" : ""}" title="Son tarih ${escapeHtml(t.due)}">${text}</span>`;
+  const text = days < -1 ? tr("{0} gün gecikti", -days) : days === -1 ? tr("dünden kaldı") : days === 0 ? tr("bugün") : days === 1 ? tr("yarın") : shortDate(d);
+  return `<span class="${days < 0 && t.status !== "done" ? "late" : ""}" title="${tr("Son tarih {0}", escapeHtml(t.due))}">${text}</span>`;
 }
 
 function resolveNote(target) {
@@ -150,7 +152,7 @@ function renderInline(text) {
     const label = escapeHtml(alias || note?.title || target);
     return hit
       ? keep(`<button type="button" class="wikilink" ${act("openWikilink", target)}>${label}</button>`)
-      : keep(`<span class="wikilink wikilink-missing" title="Bu ada sahip not yok">${label}</span>`);
+      : keep(`<span class="wikilink wikilink-missing" title="${tr("Bu ada sahip not yok")}">${label}</span>`);
   });
   const link = (url, label) => keep(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`);
   s = s.replace(/\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)/gi, (_, label, url) => link(url, label));
@@ -189,7 +191,7 @@ const RE_TABLE_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const RE_HR = /^\s*([-*_])(\s*\1){2,}\s*$/;
 
 function renderMarkdown(md, depth = 0) {
-  if (!md || !md.trim()) return depth ? "" : "<p class='empty'>Henüz not yazılmamış.</p>";
+  if (!md || !md.trim()) return depth ? "" : `<p class="empty">${tr("Henüz not yazılmamış.")}</p>`;
   const lines = md.replace(/\t/g, "    ").split("\n");
   const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
   const isTable = (n) => lines[n].includes("|") && RE_TABLE_SEP.test(lines[n + 1] ?? "") && lines[n + 1].includes("-");
@@ -268,7 +270,7 @@ let toastUndo = null;
 function showToast(msg, { error = false, undo = null } = {}) {
   const el = $("toast");
   el.classList.toggle("toast-error", error);
-  el.innerHTML = `<span>${escapeHtml(msg)}</span>` + (undo ? `<button type="button" ${act("undoToast")}>Geri al</button>` : "");
+  el.innerHTML = `<span>${escapeHtml(msg)}</span>` + (undo ? `<button type="button" ${act("undoToast")}>${tr("Geri al")}</button>` : "");
   el.style.display = "flex";
   toastUndo = undo;
   clearTimeout(toastTimer);
@@ -311,12 +313,12 @@ async function apiCall(url, method = "GET", payload = null) {
     res = await fetch(url, opts);
   } catch {
     setOnline(false);
-    throw new Error("Sunucuya ulaşılamıyor. Uygulama kapanmış olabilir, baslat.sh ile yeniden aç.");
+    throw new Error(tr("Sunucuya ulaşılamıyor. Uygulama kapanmış olabilir, baslat.sh ile yeniden aç."));
   }
   setOnline(true);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.error || `İşlem başarısız (${res.status})`);
+    const err = new Error(data.error ? trServer(data.error) : tr("İşlem başarısız ({0})", res.status));
     err.status = res.status;
     err.conflicts = data.conflicts;
     throw err;
@@ -326,7 +328,7 @@ async function apiCall(url, method = "GET", payload = null) {
 
 function setOnline(online) {
   const el = $("sync-status");
-  el.textContent = online ? "Kayıtlar güncel" : "Bağlantı yok";
+  el.textContent = online ? tr("Kayıtlar güncel") : tr("Bağlantı yok");
   el.classList.toggle("offline", !online);
 }
 
@@ -336,7 +338,7 @@ async function refreshState(notify = false) {
     STATE = next;
     renderAll();
   }
-  if (notify) showToast("Dosyalar yeniden okundu");
+  if (notify) showToast(tr("Dosyalar yeniden okundu"));
 }
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -355,16 +357,16 @@ async function saveChanges(url, form, base) {
     if (err.status !== 409) throw err;
     const list = Object.entries(err.conflicts)
       .map(([k, v]) => `• ${FIELD_LABELS[k] || k}: "${String(Array.isArray(v) ? v.join(", ") : v).slice(0, 160)}"`).join("\n");
-    const ok = await askConfirm("Bu kayıt sen yazarken değişti", `Diskteki yeni hali:\n${list}\n\nSenin yazdığın bunun yerine geçsin mi?`, "Benimkini kaydet");
+    const ok = await askConfirm(tr("Bu kayıt sen yazarken değişti"), tr("Diskteki yeni hali:\n{0}\n\nSenin yazdığın bunun yerine geçsin mi?", list), tr("Benimkini kaydet"));
     return ok ? apiCall(url, "PUT", changed) : null;
   }
 }
 
 /* ---------------------------------------------------------------- GÖRÜNÜM */
 const ROUTES = {
-  dashboard: ["", "Kaldığın yer"], projects: ["projeler", "Projeler"], kanban: ["gorevler", "Görevler"],
-  memories: ["tecrubeler", "Tecrübeler"], inbox: ["notlar", "Notlar"], graph: ["harita", "Harita"],
-  mcp: ["ai-baglantisi", "AI bağlantısı"], trash: ["cop", "Çöp ve yedek"],
+  dashboard: ["", tr("Kaldığın yer")], projects: ["projeler", tr("Projeler")], kanban: ["gorevler", tr("Görevler")],
+  memories: ["tecrubeler", tr("Tecrübeler")], inbox: ["notlar", tr("Notlar")], graph: ["harita", tr("Harita")],
+  mcp: ["ai-baglantisi", tr("AI bağlantısı")], trash: ["cop", tr("Çöp ve yedek")],
 };
 
 // Açık ekran adreste durur: F5 aynı yerde açar, geri tuşu önceki ekrana döner
@@ -438,6 +440,13 @@ function toggleTheme() {
   localStorage.setItem("beyin-tema", next);
 }
 
+// Sayfa yeniden açılır; yarım yazı varsa önce onu kaydettirir
+function toggleLang() {
+  if (agentsDirty() || $("inbox-text").value.trim()) throw new Error(tr("Önce yazdığını kaydet, sonra dili değiştir."));
+  localStorage.setItem("mim-dil", LANG === "en" ? "tr" : "en");
+  location.reload();
+}
+
 function renderAll() {
   // Arka planda yenilenince klavyeyle üstünde durulan düğme kaybolmasın
   const focused = document.activeElement?.closest?.("[data-act]");
@@ -457,7 +466,7 @@ function renderAll() {
 
   const banner = $("warnings-banner");
   banner.style.display = STATE.warnings.length ? "block" : "none";
-  banner.innerHTML = STATE.warnings.map((w) => `<div>${escapeHtml(w)}</div>`).join("");
+  banner.innerHTML = STATE.warnings.map((w) => `<div>${escapeHtml(trServer(w))}</div>`).join("");
 
   renderDashboard();
   renderInbox();
@@ -484,18 +493,18 @@ const linkedMemories = (p) => STATE.memories.filter((m) => m.projects.some((mp) 
 const allProjectTasks = (p) => STATE.tasks.filter((t) => fold(t.project) === fold(p.title));
 const projectTasks = (p) => allProjectTasks(p).filter((t) => t.status !== "done").sort((a, b) => urgency(a) - urgency(b));
 const gitHtml = (p) => (p.repo_path ? `<div class="git" data-git-slug="${escapeHtml(p.slug)}">${gitLineHtml(p.slug)}</div>` : "");
-const ribbon = (p) => `<div class="ribbon" style="--p:${p.progress / 100}" role="img" aria-label="İlerleme yüzde ${p.progress}" title="İlerleme %${p.progress}"><i></i></div>`;
+const ribbon = (p) => `<div class="ribbon" style="--p:${p.progress / 100}" role="img" aria-label="${tr("İlerleme yüzde {0}", p.progress)}" title="${tr("İlerleme %{0}", p.progress)}"><i></i></div>`;
 const lengthClass = (text, mid, long) => (text.length > long ? "long" : text.length > mid ? "mid" : "");
 
 // Kod kutularına kopyalama düğmesi ekler
 function withCopyButtons(html) {
   let n = 0;
   return html.replace(/<pre>[\s\S]*?<\/pre>/g,
-    (pre) => `<div class="codebox">${pre}${iconBtn("copy", "Kodu kopyala", act("copyCode", n++))}</div>`);
+    (pre) => `<div class="codebox">${pre}${iconBtn("copy", tr("Kodu kopyala"), act("copyCode", n++))}</div>`);
 }
 
 function copyCode(i) {
-  return copyText(document.querySelectorAll(".view.active .codebox pre")[i].textContent, "Kod kopyalandı");
+  return copyText(document.querySelectorAll(".view.active .codebox pre")[i].textContent, tr("Kod kopyalandı"));
 }
 
 // Bu kutu proje sayfasıyla birlikte oluşur, index.html'de yoktur
@@ -512,8 +521,8 @@ function toggleHistory() {
 function historyHtml(p) {
   if (!p.history?.length) return "";
   return `<section class="past">
-      <button class="link fold" aria-expanded="${showHistory}" ${act("toggleHistory")}>${icon("next")}Önceki kayıtlar (${p.history.length})</button>
-      ${showHistory ? p.history.map((h) => `<div><p>${escapeHtml(h.text)}</p><span class="meta">${metaLine(escapeHtml(h.ai), ago(h.at))}</span></div>`).join("") : ""}
+      <button class="link fold" aria-expanded="${showHistory}" ${act("toggleHistory")}>${icon("next")}${tr("Önceki kayıtlar ({0})", p.history.length)}</button>
+      ${showHistory ? p.history.map((h) => `<div><p>${escapeHtml(LANG === "en" ? h.text.replace(" → Sıradaki: ", " → Next: ") : h.text)}</p><span class="meta">${metaLine(who(h.ai), ago(h.at))}</span></div>`).join("") : ""}
     </section>`;
 }
 
@@ -528,48 +537,48 @@ function renderProjectPage() {
   const tasks = projectTasks(p);
   const finished = allProjectTasks(p).filter((t) => t.status === "done").sort((a, b) => b.updated.localeCompare(a.updated));
   const memories = linkedMemories(p);
-  const where = p.where_i_left || "Nerede kaldığın henüz yazılmamış.";
+  const where = p.where_i_left || tr("Nerede kaldığın henüz yazılmamış.");
   // Arka planda yenilenirse yarım yazılmış görev kaybolmasın
   const old = projectTaskInput();
   const draft = old?.dataset.slug === p.slug ? old.value : "";
   const typing = old && old === document.activeElement;
   $("project-page").innerHTML = `
-    <button class="link crumb" ${act("switchView", "projects")}>${icon("back")}Projeler</button>
+    <button class="link crumb" ${act("switchView", "projects")}>${icon("back")}${tr("Projeler")}</button>
     <div class="phead">
       <div>
         <h1>${escapeHtml(p.title)}</h1>
-        <span class="meta">${metaLine(STATUS_LABELS[p.status] || escapeHtml(p.status), `%${p.progress}`, escapeHtml(p.stack), `${escapeHtml(p.last_ai)}, ${ago(p.updated)}`)}</span>
+        <span class="meta">${metaLine(STATUS_LABELS[p.status] || escapeHtml(p.status), tr("%{0}", p.progress), escapeHtml(p.stack), `${who(p.last_ai)}, ${ago(p.updated)}`)}</span>
       </div>
       <div class="actions">
-        ${p.repo_path ? `<button class="btn" ${act("openFolder", p.slug)}>Klasörü aç</button>` : ""}
-        <button class="btn" ${act("openProjectModal", p.slug)}>Güncelle</button>
-        <button class="btn btn-primary" ${act("copyAiHandoff", p.slug)}>${icon("copy")}AI için özeti kopyala</button>
+        ${p.repo_path ? `<button class="btn" ${act("openFolder", p.slug)}>${tr("Klasörü aç")}</button>` : ""}
+        <button class="btn" ${act("openProjectModal", p.slug)}>${tr("Güncelle")}</button>
+        <button class="btn btn-primary" ${act("copyAiHandoff", p.slug)}>${icon("copy")}${tr("AI için özeti kopyala")}</button>
       </div>
     </div>
     <div class="hero spot card ${hueClass(p.slug)}">
       ${ribbon(p)}
-      <button ${act("openProjectModal", p.slug)} title="Güncelle"><span>Nerede kaldım</span><strong class="where ${lengthClass(where, 200, 200)}">${escapeHtml(where)}</strong></button>
-      <button ${act("openProjectModal", p.slug, "pm-next")} title="Güncelle"><span>Sıradaki adım</span><strong>${escapeHtml(p.next_step || "Henüz belirlenmedi.")}</strong></button>
+      <button ${act("openProjectModal", p.slug)} title="${tr("Güncelle")}"><span>${tr("Nerede kaldım")}</span><strong class="where ${lengthClass(where, 200, 200)}">${escapeHtml(where)}</strong></button>
+      <button ${act("openProjectModal", p.slug, "pm-next")} title="${tr("Güncelle")}"><span>${tr("Sıradaki adım")}</span><strong>${escapeHtml(p.next_step || tr("Henüz belirlenmedi."))}</strong></button>
     </div>
     ${historyHtml(p)}
     <div class="pbody">
       <section>
-        <div class="head"><h2>Notlar</h2><button class="link" ${act("openProjectModal", p.slug, "pm-body")}>Düzenle</button></div>
+        <div class="head"><h2>${tr("Notlar")}</h2><button class="link" ${act("openProjectModal", p.slug, "pm-body")}>${tr("Düzenle")}</button></div>
         <div class="md">${withCopyButtons(renderMarkdown(p.body))}</div>
       </section>
       <aside>
         <section>
-          <div class="head"><h2>Açık görevler${tasks.length ? ` <b>${tasks.length}</b>` : ""}</h2></div>
-          <div class="add-line"><input id="project-task" class="field" data-slug="${escapeHtml(p.slug)}" aria-label="Bu projeye görev ekle" placeholder="Görev yaz, Enter'a bas" autocomplete="off" />${iconBtn("plus", "Görevi ekle", act("addProjectTask"))}</div>
+          <div class="head"><h2>${tr("Açık görevler")}${tasks.length ? ` <b>${tasks.length}</b>` : ""}</h2></div>
+          <div class="add-line"><input id="project-task" class="field" data-slug="${escapeHtml(p.slug)}" aria-label="${tr("Bu projeye görev ekle")}" placeholder="${tr("Görev yaz, Enter'a bas")}" autocomplete="off" />${iconBtn("plus", tr("Görevi ekle"), act("addProjectTask"))}</div>
           ${tasks.map((t) => taskCardHtml(t, false, false)).join("")}
-          ${finished.length ? `<button class="link fold" aria-expanded="${showFinished}" ${act("toggleFinished")}>${icon("next")}Biten görevler (${finished.length})</button>` : ""}
+          ${finished.length ? `<button class="link fold" aria-expanded="${showFinished}" ${act("toggleFinished")}>${icon("next")}${tr("Biten görevler ({0})", finished.length)}</button>` : ""}
           ${showFinished ? finished.slice(0, 20).map((t) => taskCardHtml(t, false, false)).join("") : ""}
         </section>
         <section>
-          <div class="head"><h2>İlgili tecrübeler${memories.length ? ` <b>${memories.length}</b>` : ""}</h2><button class="link" ${act("addMemoryFor", p.title)}>Tecrübe ekle</button></div>
-          <div class="rows">${memories.map((m) => memoryRowHtml(m)).join("") || `<p class="empty">Bu projeye bağlı tecrübe yok.</p>`}</div>
+          <div class="head"><h2>${tr("İlgili tecrübeler")}${memories.length ? ` <b>${memories.length}</b>` : ""}</h2><button class="link" ${act("addMemoryFor", p.title)}>${tr("Tecrübe ekle")}</button></div>
+          <div class="rows">${memories.map((m) => memoryRowHtml(m)).join("") || `<p class="empty">${tr("Bu projeye bağlı tecrübe yok.")}</p>`}</div>
         </section>
-        ${p.repo_path ? `<section><div class="head"><h2>Klasör</h2></div><p class="meta" style="overflow-wrap:anywhere">${escapeHtml(p.repo_path)}</p>${gitHtml(p)}</section>` : ""}
+        ${p.repo_path ? `<section><div class="head"><h2>${tr("Klasör")}</h2></div><p class="meta" style="overflow-wrap:anywhere">${escapeHtml(p.repo_path)}</p>${gitHtml(p)}</section>` : ""}
       </aside>
     </div>`;
   projectTaskInput().value = draft;
@@ -585,7 +594,7 @@ async function addProjectTask() {
   projectTaskInput().value = "";
   await refreshState();
   projectTaskInput()?.focus();
-  showToast("Görev eklendi");
+  showToast(tr("Görev eklendi"));
 }
 
 const addMemoryFor = (title) => openMemoryModal(null, { projects: [title] });
@@ -596,8 +605,8 @@ const gitCache = new Map();
 function gitLineHtml(slug) {
   const g = gitCache.get(slug)?.info;
   if (!g) return "";
-  return `<span title="${escapeHtml(g.commit)}, ${escapeHtml(g.when)}">Son commit: ${escapeHtml(g.subject)} (${escapeHtml(g.branch)})</span>` +
-    (g.dirty ? `<span>${g.dirty} dosya commit'lenmedi</span>` : "");
+  return `<span title="${escapeHtml(g.commit)}, ${escapeHtml(g.when)}">${tr("Son commit: {0} ({1})", escapeHtml(g.subject), escapeHtml(g.branch))}</span>` +
+    (g.dirty ? `<span>${tr("{0} dosya commit'lenmedi", g.dirty)}</span>` : "");
 }
 
 async function loadGitInfo() {
@@ -615,7 +624,7 @@ async function loadGitInfo() {
 
 async function openFolder(slug) {
   await apiCall(`/api/projects/${encodeURIComponent(slug)}/open`, "POST");
-  showToast("Klasör açılıyor");
+  showToast(tr("Klasör açılıyor"));
 }
 
 // Küçük olan öne gelir: gecikenler, yaklaşanlar, öncelikliler, gerisi
@@ -634,33 +643,33 @@ function renderHomeFocus(p) {
   const open = STATE.stats.open_tasks ?? 0;
   const due = `
     <aside class="card due">
-      <h2>Sıradaki görevler</h2>
-      ${upcomingTasks().map((t) => taskCardHtml(t, false)).join("") || `<p class="empty">Bekleyen görev yok.</p>`}
-      <div class="due-foot">${open ? `<button class="link" ${act("switchView", "kanban")}>Tüm görevler (${open})</button>` : ""}<button class="link" ${act("focusQuickTask")}>Görev ekle</button></div>
+      <h2>${tr("Sıradaki görevler")}</h2>
+      ${upcomingTasks().map((t) => taskCardHtml(t, false)).join("") || `<p class="empty">${tr("Bekleyen görev yok.")}</p>`}
+      <div class="due-foot">${open ? `<button class="link" ${act("switchView", "kanban")}>${tr("Tüm görevler ({0})", open)}</button>` : ""}<button class="link" ${act("focusQuickTask")}>${tr("Görev ekle")}</button></div>
     </aside>`;
   if (!p) {
     $("home-focus").innerHTML = `
       <section class="card hero h0">
         <div class="ribbon" style="--p:0"><i></i></div>
-        <p class="where" style="margin-top:0">${STATE.projects.length ? "Şu an aktif projen yok." : "İlk projeni ekle, kaldığın yeri burada tutalım."}</p>
-        <div class="actions"><button class="btn btn-primary" ${act("openProjectModal")}>Proje ekle</button><button class="btn" ${act("switchView", "mcp")}>AI'larını bağla</button></div>
+        <p class="where" style="margin-top:0">${STATE.projects.length ? tr("Şu an aktif projen yok.") : tr("İlk projeni ekle, kaldığın yeri burada tutalım.")}</p>
+        <div class="actions"><button class="btn btn-primary" ${act("openProjectModal")}>${tr("Proje ekle")}</button><button class="btn" ${act("switchView", "mcp")}>${tr("AI'larını bağla")}</button></div>
       </section>${due}`;
     return;
   }
-  const where = p.where_i_left || "Nerede kaldığın henüz yazılmamış.";
+  const where = p.where_i_left || tr("Nerede kaldığın henüz yazılmamış.");
   $("home-focus").innerHTML = `
     <section class="card hero ${hueClass(p.slug)}">
       ${ribbon(p)}
       <div class="hero-top">
         <button ${act("openProject", p.slug)}>${escapeHtml(p.title)}</button>
-        <span class="meta">${metaLine(`%${p.progress}`, escapeHtml(p.last_ai), ago(p.updated))}</span>
+        <span class="meta">${metaLine(tr("%{0}", p.progress), who(p.last_ai), ago(p.updated))}</span>
       </div>
-      <button class="where ${lengthClass(where, 110, 220)}" title="Güncelle" ${act("openProjectModal", p.slug)}>${escapeHtml(where)}</button>
-      <button class="next" title="Güncelle" ${act("openProjectModal", p.slug, "pm-next")}><span>Sıradaki adım</span>${p.next_step ? escapeHtml(p.next_step) : "<i>Henüz yazılmamış, eklemek için bas.</i>"}</button>
+      <button class="where ${lengthClass(where, 110, 220)}" title="${tr("Güncelle")}" ${act("openProjectModal", p.slug)}>${escapeHtml(where)}</button>
+      <button class="next" title="${tr("Güncelle")}" ${act("openProjectModal", p.slug, "pm-next")}><span>${tr("Sıradaki adım")}</span>${p.next_step ? escapeHtml(p.next_step) : `<i>${tr("Henüz yazılmamış, eklemek için bas.")}</i>`}</button>
       <div class="actions">
-        <button class="btn btn-primary" ${act("copyAiHandoff", p.slug)}>${icon("copy")}AI için özeti kopyala</button>
-        <button class="btn" ${act("openProjectModal", p.slug)}>Güncelle</button>
-        ${p.repo_path ? `<button class="btn" ${act("openFolder", p.slug)}>Klasörü aç</button>` : ""}
+        <button class="btn btn-primary" ${act("copyAiHandoff", p.slug)}>${icon("copy")}${tr("AI için özeti kopyala")}</button>
+        <button class="btn" ${act("openProjectModal", p.slug)}>${tr("Güncelle")}</button>
+        ${p.repo_path ? `<button class="btn" ${act("openFolder", p.slug)}>${tr("Klasörü aç")}</button>` : ""}
       </div>
       ${gitHtml(p)}
     </section>${due}`;
@@ -670,7 +679,7 @@ function memoryRowHtml(m, showProject = false) {
   return `
     <button type="button" ${act("openMemoryInView", m.slug)}>
       <strong>${escapeHtml(m.title)}</strong>
-      <span class="meta with-tag">${showProject === true && m.projects.length ? projectTag(m.projects[0]) : ""}<span>${metaLine(category(m.category), escapeHtml(m.ai_model), ago(m.updated))}</span></span>
+      <span class="meta with-tag">${showProject === true && m.projects.length ? projectTag(m.projects[0]) : ""}<span>${metaLine(category(m.category), who(m.ai_model), ago(m.updated))}</span></span>
     </button>`;
 }
 
@@ -693,14 +702,17 @@ function logGroups(lines) {
     const kind = [m?.[2], before, after].join("|");
     const last = groups.at(-1);
     if (title && last?.kind === kind) last.more++;
-    else groups.push({ kind, at: m?.[1], who: m?.[2], before, title, after, more: 0 });
+    else {
+      const say = (s) => (/^\s*$/.test(s) ? s : trServer(s) + (s.endsWith(" ") ? " " : ""));
+      groups.push({ kind, at: m?.[1], who: m?.[2], before: say(before), title, after: say(after), more: 0 });
+    }
   }
   return groups;
 }
 
 const logRowHtml = (g) => `
-  <div>${g.at ? ago(g.at) : "<span></span>"}<span>${g.who ? `<b>${escapeHtml(g.who)}:</b> ` : ""}${renderInline(g.before)}${g.title ? logTitleHtml(g.title) + " " : ""}${renderInline(g.more ? g.after.trim().replace(/\.$/, "") : g.after.trim())}${
-    g.more ? `, <b>${g.more} benzer işlem daha</b>` : ""}</span></div>`;
+  <div>${g.at ? ago(g.at) : "<span></span>"}<span>${g.who ? `<b>${who(g.who)}:</b> ` : ""}${renderInline(g.before)}${g.title ? logTitleHtml(g.title) + (g.after.trim().replace(/^\.$/, "") ? " " : "") : ""}${renderInline(g.more ? g.after.trim().replace(/\.$/, "") : g.after.trim())}${
+    g.more ? `, <b>${tr("{0} benzer işlem daha", g.more)}</b>` : ""}</span></div>`;
 
 const HOME_PROJECTS = 4;
 
@@ -710,18 +722,18 @@ function renderDashboard() {
 
   const late = STATE.tasks.filter((t) => t.status !== "done" && parseDate(t.due) && dayDiff(parseDate(t.due)) < 0).length;
   const notes = STATE.inbox.length;
-  $("home-waiting").innerHTML = (late ? `<button class="late" ${act("switchView", "kanban")}>${late} görev gecikti</button>` : "") +
-    (notes ? `<button ${act("switchView", "inbox")}>${notes} not bekliyor</button>` : "");
+  $("home-waiting").innerHTML = (late ? `<button class="late" ${act("switchView", "kanban")}>${tr("{0} görev gecikti", late)}</button>` : "") +
+    (notes ? `<button ${act("switchView", "inbox")}>${tr("{0} not bekliyor", notes)}</button>` : "");
 
   const others = active.slice(1);
   $("home-others").innerHTML = others.length
-    ? `<div class="head"><h2>Diğer aktif projeler</h2><button class="link" ${act("switchView", "projects")}>Tüm projeler (${STATE.projects.length})</button></div>
+    ? `<div class="head"><h2>${tr("Diğer aktif projeler")}</h2><button class="link" ${act("switchView", "projects")}>${tr("Tüm projeler ({0})", STATE.projects.length)}</button></div>
       <div class="pcards">${others.slice(0, HOME_PROJECTS).map(projectCardHtml).join("")}</div>`
     : "";
   $("dash-memories-list").innerHTML = STATE.memories.slice(0, 5).map((m) => memoryRowHtml(m, true)).join("") ||
-    `<p class="empty">Bir hatayı çözdüğünde ya da karar aldığında buraya kaydet; bağlı AI'lar da kaydeder.</p>`;
+    `<p class="empty">${tr("Bir hatayı çözdüğünde ya da karar aldığında buraya kaydet; bağlı AI'lar da kaydeder.")}</p>`;
   $("dash-memories-all").hidden = !STATE.memories.length;
-  $("dash-logs-list").innerHTML = logGroups(STATE.logs).slice(0, 7).map(logRowHtml).join("") || `<p class="empty">Henüz bir işlem yok.</p>`;
+  $("dash-logs-list").innerHTML = logGroups(STATE.logs).slice(0, 7).map(logRowHtml).join("") || `<p class="empty">${tr("Henüz bir işlem yok.")}</p>`;
 }
 
 /* ----------------------------------------------------------------- NOTLAR */
@@ -731,15 +743,15 @@ function renderInbox() {
   $("inbox-list").innerHTML = STATE.inbox.map((n) => `
     <article class="paper ${openNotes.has(n.slug) ? "open" : ""}">
       <div class="md">${renderMarkdown(n.body)}</div>
-      <button class="link more" ${act("toggleNote", n.slug)}>${openNotes.has(n.slug) ? "Kısalt" : "Tamamını göster"}</button>
-      <span class="meta">${metaLine(escapeHtml(n.source), ago(n.updated))}</span>
+      <button class="link more" ${act("toggleNote", n.slug)}>${openNotes.has(n.slug) ? tr("Kısalt") : tr("Tamamını göster")}</button>
+      <span class="meta">${metaLine(who(n.source), ago(n.updated))}</span>
       <footer>
-        <button ${act("inboxToTask", n.slug)}>${icon("board")}Göreve çevir</button>
-        <button ${act("inboxToMemory", n.slug)}>${icon("note")}Tecrübeye çevir</button>
-        ${iconBtn("trash", "Notu sil", act("deleteInboxNote", n.slug))}
+        <button ${act("inboxToTask", n.slug)}>${icon("board")}${tr("Göreve çevir")}</button>
+        <button ${act("inboxToMemory", n.slug)}>${icon("note")}${tr("Tecrübeye çevir")}</button>
+        ${iconBtn("trash", tr("Notu sil"), act("deleteInboxNote", n.slug))}
       </footer>
     </article>
-  `).join("") || `<p class="empty">Henüz not yok. Aklına geleni boş kâğıda yaz.</p>`;
+  `).join("") || `<p class="empty">${tr("Henüz not yok. Aklına geleni boş kâğıda yaz.")}</p>`;
   markLongNotes();
 }
 
@@ -763,24 +775,24 @@ async function addInboxNote() {
   await apiCall("/api/inbox", "POST", { text });
   el.value = "";
   await refreshState();
-  showToast("Not kaydedildi");
+  showToast(tr("Not kaydedildi"));
 }
 
 async function deleteInboxNote(slug) {
   const res = await apiCall(`/api/inbox/${encodeURIComponent(slug)}`, "DELETE");
   await refreshState();
-  showToast("Not çöpe taşındı", { undo: () => restoreTrash(res.trash_id) });
+  showToast(tr("Not çöpe taşındı"), { undo: () => restoreTrash(res.trash_id) });
 }
 
 async function inboxToTask(slug) {
   const n = STATE.inbox.find((x) => x.slug === slug);
   if (!n) return;
   const extra = n.body.trim().split("\n").filter((l) => l.trim()).length > 1;
-  if (extra && !await askConfirm("Not birden fazla satır", "Göreve yalnızca ilk satır yazılacak. Notun tamamı çöp kutusunda kalır, oradan geri alabilirsin.", "Göreve çevir")) return;
+  if (extra && !await askConfirm(tr("Not birden fazla satır"), tr("Göreve yalnızca ilk satır yazılacak. Notun tamamı çöp kutusunda kalır, oradan geri alabilirsin."), tr("Göreve çevir"))) return;
   await apiCall("/api/tasks", "POST", { title: n.title, ai_model: "Ben" });
   await apiCall(`/api/inbox/${encodeURIComponent(slug)}`, "DELETE");
   await refreshState();
-  showToast("Göreve çevrildi");
+  showToast(tr("Göreve çevrildi"));
 }
 
 function inboxToMemory(slug) {
@@ -803,14 +815,14 @@ function setProjectFilter(filter) {
 function taskCountHtml(p) {
   const open = projectTasks(p);
   const late = open.filter((t) => t.due && dayDiff(parseDate(t.due) ?? new Date()) < 0).length;
-  return (open.length ? `<span>${open.length} açık görev</span>` : "") + (late ? `<span class="late">${late} gecikti</span>` : "");
+  return (open.length ? `<span>${tr("{0} açık görev", open.length)}</span>` : "") + (late ? `<span class="late">${tr("{0} gecikti", late)}</span>` : "");
 }
 
 const projectTools = (p) => `
   <div class="tools">
-    ${iconBtn("copy", "AI için özeti kopyala", act("copyAiHandoff", p.slug))}
-    ${p.repo_path ? iconBtn("open", "Klasörü aç", act("openFolder", p.slug)) : ""}
-    ${iconBtn("edit", "Güncelle", act("openProjectModal", p.slug))}
+    ${iconBtn("copy", tr("AI için özeti kopyala"), act("copyAiHandoff", p.slug))}
+    ${p.repo_path ? iconBtn("open", tr("Klasörü aç"), act("openFolder", p.slug)) : ""}
+    ${iconBtn("edit", tr("Güncelle"), act("openProjectModal", p.slug))}
   </div>`;
 
 // Aktif projeler: ana ekrandaki ayraçlı kartın küçüğü
@@ -822,9 +834,9 @@ const projectCardHtml = (p) => `
       ${p.stack ? `<span class="meta">${escapeHtml(p.stack)}</span>` : ""}</div>
       ${projectTools(p)}
     </header>
-    <p class="${p.where_i_left ? "" : "none"}">${escapeHtml(p.where_i_left || "Nerede kaldığın yazılmamış.")}</p>
-    ${p.next_step ? `<div class="then"><span>Sıradaki adım</span><p>${escapeHtml(p.next_step)}</p></div>` : ""}
-    <footer><span>%${p.progress}</span>${taskCountHtml(p)}<span class="when">${metaLine(escapeHtml(p.last_ai), ago(p.updated))}</span></footer>
+    <p class="${p.where_i_left ? "" : "none"}">${escapeHtml(p.where_i_left || tr("Nerede kaldığın yazılmamış."))}</p>
+    ${p.next_step ? `<div class="then"><span>${tr("Sıradaki adım")}</span><p>${escapeHtml(p.next_step)}</p></div>` : ""}
+    <footer><span>${tr("%{0}", p.progress)}</span>${taskCountHtml(p)}<span class="when">${metaLine(who(p.last_ai), ago(p.updated))}</span></footer>
   </article>`;
 
 // Bekleyen ve biten projeler: tek satır
@@ -833,22 +845,22 @@ const projectLineHtml = (p) => `
     ${mark}
     <button class="name" ${act("openProject", p.slug)}>${escapeHtml(p.title)}</button>
     <p>${escapeHtml(p.where_i_left)}</p>
-    <span class="meta">${metaLine(`%${p.progress}`, ago(p.updated))}</span>
+    <span class="meta">${metaLine(tr("%{0}", p.progress), ago(p.updated))}</span>
     ${projectTools(p)}
   </div>`;
 
 function renderProjectsView() {
   const groups = Object.keys(STATUS_LABELS).map((st) => [STATUS_LABELS[st], STATE.projects.filter((p) => p.status === st), st]);
-  groups.push(["Diğer", STATE.projects.filter((p) => !STATUS_LABELS[p.status]), "diger"]);
+  groups.push([tr("Diğer"), STATE.projects.filter((p) => !STATUS_LABELS[p.status]), "diger"]);
   const filled = groups.filter(([, list]) => list.length);
   if (!filled.some(([, , st]) => st === projectFilter)) projectFilter = "all";
   const total = STATE.projects.length;
-  $("project-filters").innerHTML = filled.length < 2 ? "" : [["Tümü", { length: total }, "all"], ...filled].map(([label, list, st]) =>
+  $("project-filters").innerHTML = filled.length < 2 ? "" : [[tr("Tümü"), { length: total }, "all"], ...filled].map(([label, list, st]) =>
     `<button class="${st === projectFilter ? "active" : ""}" aria-pressed="${st === projectFilter}" ${act("setProjectFilter", st)}>${label} <b>${list.length}</b></button>`).join("");
   $("all-projects-grid").innerHTML = filled.filter(([, , st]) => projectFilter === "all" || projectFilter === st).map(([label, list, st]) => `
     <section class="group">${filled.length > 1 && projectFilter === "all" ? `<div class="head"><h2>${label}</h2></div>` : ""}
       ${st === "aktif" ? `<div class="pcards">${list.map(projectCardHtml).join("")}</div>` : `<div class="card list">${list.map(projectLineHtml).join("")}</div>`}
-    </section>`).join("") || `<p class="empty">Henüz proje yok. Yukarıdaki Yeni proje düğmesinden ekleyebilirsin.</p>`;
+    </section>`).join("") || `<p class="empty">${tr("Henüz proje yok. Yukarıdaki Yeni proje düğmesinden ekleyebilirsin.")}</p>`;
 }
 
 async function copyText(text, message) {
@@ -863,7 +875,7 @@ async function copyText(text, message) {
     box.select();
     const ok = document.execCommand("copy");
     box.remove();
-    if (!ok) throw new Error("Panoya kopyalanamadı. Yeniden dene.");
+    if (!ok) throw new Error(tr("Panoya kopyalanamadı. Yeniden dene."));
   }
   showToast(message);
 }
@@ -872,23 +884,23 @@ async function copyAiHandoff(slug) {
   const p = STATE.projects.find((x) => x.slug === slug);
   if (!p) return;
   const lines = [
-    `# Proje Bağlam Özeti: ${p.title}`,
-    `- Teknoloji: ${p.stack || "-"}`,
-    `- Klasör: ${p.repo_path || "-"}`,
-    `- İlerleme: %${p.progress} (Son çalışan model: ${p.last_ai})`,
-    `- EN SON NEREDE KALDIM: ${p.where_i_left || "-"}`,
-    `- SIRADAKİ ADIM: ${p.next_step || "-"}`,
-    "", "## Proje Notları", p.body || "-",
+    tr("# Proje Bağlam Özeti: {0}", p.title),
+    tr("- Teknoloji: {0}", p.stack || "-"),
+    tr("- Klasör: {0}", p.repo_path || "-"),
+    tr("- İlerleme: %{0} (Son çalışan model: {1})", p.progress, p.last_ai),
+    tr("- EN SON NEREDE KALDIM: {0}", p.where_i_left || "-"),
+    tr("- SIRADAKİ ADIM: {0}", p.next_step || "-"),
+    "", tr("## Proje Notları"), p.body || "-",
   ];
   const tasks = STATE.tasks.filter((t) => t.status !== "done" && fold(t.project) === fold(p.title));
-  if (tasks.length) lines.push("", "## Açık Görevler", ...tasks.map((t) => `- ${t.title}${t.due ? ` (son tarih ${t.due})` : ""}`));
+  if (tasks.length) lines.push("", tr("## Açık Görevler"), ...tasks.map((t) => `- ${t.title}${t.due ? tr(" (son tarih {0})", t.due) : ""}`));
   const related = linkedMemories(p);
   if (related.length) {
-    lines.push("", "## İlgili Geçmiş AI Tecrübeleri",
+    lines.push("", tr("## İlgili Geçmiş AI Tecrübeleri"),
       ...related.map((m) => `- **${m.title}** (${m.category}): ${m.body.replace(/\s+/g, " ").slice(0, 220)}`));
   }
-  lines.push("", "Lütfen bu bağlamı dikkate alarak kaldığımız yerden devam edelim.");
-  await copyText(lines.join("\n"), "Özet kopyalandı. Devam edeceğin AI'a yapıştır.");
+  lines.push("", tr("Lütfen bu bağlamı dikkate alarak kaldığımız yerden devam edelim."));
+  await copyText(lines.join("\n"), tr("Özet kopyalandı. Devam edeceğin AI'a yapıştır."));
 }
 
 /* ----------------------------------------------------------------- KANBAN */
@@ -902,20 +914,20 @@ function setOptions(sel, emptyLabel, keepValue) {
 
 function populateProjectDropdowns() {
   const known = (v) => (STATE.projects.some((p) => p.title === v) ? v : "");
-  setOptions($("kanban-project-filter"), "Tüm projeler", known($("kanban-project-filter").value));
-  setOptions($("quick-task-project"), "Projesiz", known($("quick-task-project").value));
+  setOptions($("kanban-project-filter"), tr("Tüm projeler"), known($("kanban-project-filter").value));
+  setOptions($("quick-task-project"), tr("Projesiz"), known($("quick-task-project").value));
 }
 
 function taskCardHtml(t, movable = true, showProject = true) {
   const done = t.status === "done";
-  const label = done ? "Yeniden aç" : "Tamamla";
-  const move = movable && { todo: ["next", "Başla", "doing"], doing: ["back", "Yapılacaklara geri al", "todo"] }[t.status];
+  const label = done ? tr("Yeniden aç") : tr("Tamamla");
+  const move = movable && { todo: ["next", tr("Başla"), "doing"], doing: ["back", tr("Yapılacaklara geri al"), "todo"] }[t.status];
   return `
     <div class="task-card ${done ? "done" : ""}" draggable="${movable}" data-task-id="${escapeHtml(t.id)}">
       <button class="tick ${done ? "on" : ""}" ${act("moveTask", t.id, done ? "todo" : "done")} title="${label}" aria-label="${label}: ${escapeHtml(t.title)}">${icon("check")}</button>
       <div>
         <button class="task-open" ${act("openTaskModal", t.id)}>${escapeHtml(t.title)}</button>
-        <div class="facts-line">${!movable && t.status === "doing" ? "<span>Devam ediyor</span>" : ""}${done ? "" : dueHtml(t)}${t.priority === "yuksek" && !done ? `<span class="high">Öncelikli</span>` : ""}${showProject ? projectTag(t.project) : ""}</div>
+        <div class="facts-line">${!movable && t.status === "doing" ? `<span>${tr("Devam ediyor")}</span>` : ""}${done ? "" : dueHtml(t)}${t.priority === "yuksek" && !done ? `<span class="high">${tr("Öncelikli")}</span>` : ""}${showProject ? projectTag(t.project) : ""}</div>
       </div>
       ${!move ? "" : t.status === "todo"
         ? `<button class="start" ${act("moveTask", t.id, move[2])} aria-label="${move[1]}: ${escapeHtml(t.title)}">${move[1]}</button>`
@@ -933,7 +945,7 @@ function showDone() {
 function renderKanban() {
   const filter = $("kanban-project-filter").value;
   const tasks = filter ? STATE.tasks.filter((t) => t.project === filter) : STATE.tasks;
-  const empty = { todo: "Yapılacak görev yok.", doing: "Başladığın görev yok.", done: "Biten görev yok." };
+  const empty = { todo: tr("Yapılacak görev yok."), doing: tr("Başladığın görev yok."), done: tr("Biten görev yok.") };
   const tabs = $("kanban-tabs").querySelectorAll("b");
   ["todo", "doing", "done"].forEach((st, i) => {
     const list = tasks.filter((t) => t.status === st)
@@ -944,7 +956,7 @@ function renderKanban() {
     const col = $("col-" + st);
     const scroll = col.scrollTop;
     col.innerHTML = (cut.map((t) => taskCardHtml(t)).join("") || `<p class="empty">${empty[st]}</p>`) +
-      (cut.length < list.length ? `<button class="link" ${act("showDone")}>Daha eski ${list.length - cut.length} görevi göster</button>` : "");
+      (cut.length < list.length ? `<button class="link" ${act("showDone")}>${tr("Daha eski {0} görevi göster", list.length - cut.length)}</button>` : "");
     col.scrollTop = scroll;
   });
 }
@@ -1000,20 +1012,20 @@ async function addQuickTask() {
   revealProject(project);
   showKanbanCol("todo");
   titleEl.focus();
-  showToast("Görev eklendi");
+  showToast(tr("Görev eklendi"));
 }
 
 async function moveTask(id, status) {
   const before = STATE.tasks.find((t) => t.id === id)?.status;
   await apiCall(`/api/tasks/${encodeURIComponent(id)}`, "PUT", { status });
   await refreshState();
-  if (status === "done" && before) showToast("Görev tamamlandı", { undo: () => moveTask(id, before) });
+  if (status === "done" && before) showToast(tr("Görev tamamlandı"), { undo: () => moveTask(id, before) });
 }
 
 async function removeTask(id) {
   const res = await apiCall(`/api/tasks/${encodeURIComponent(id)}`, "DELETE");
   await refreshState();
-  showToast("Görev çöpe taşındı", { undo: () => restoreTrash(res.trash_id) });
+  showToast(tr("Görev çöpe taşındı"), { undo: () => restoreTrash(res.trash_id) });
 }
 
 function bindKanbanDrag() {
@@ -1150,7 +1162,7 @@ function memoryExcerpt(m) {
 function memoryAge(m) {
   const d = parseDate(m.updated);
   const days = d ? -dayDiff(d) : Infinity;
-  return days <= 0 ? "Bugün" : days === 1 ? "Dün" : days < 7 ? "Bu hafta" : days < 31 ? "Son 30 gün" : "Daha eski";
+  return days <= 0 ? tr("Bugün") : days === 1 ? tr("Dün") : days < 7 ? tr("Bu hafta") : days < 31 ? tr("Son 30 gün") : tr("Daha eski");
 }
 
 function memoryListHtml(list) {
@@ -1185,22 +1197,22 @@ function memoryDetailHtml(m) {
   }).join("");
   const related = relatedMemories(m);
   return `
-    <button class="link crumb back" ${act("closeMemory")}>${icon("back")}Tüm tecrübeler</button>
+    <button class="link crumb back" ${act("closeMemory")}>${icon("back")}${tr("Tüm tecrübeler")}</button>
     <header>
       <div>
         <h2>${escapeHtml(m.title)}</h2>
-        <span class="meta">${metaLine(category(m.category), `${escapeHtml(m.ai_model)} kaydetti`, ago(m.updated))}</span>
+        <span class="meta">${metaLine(category(m.category), tr("{0} kaydetti", who(m.ai_model)), ago(m.updated))}</span>
         ${projects ? `<div class="homes">${projects}</div>` : ""}
       </div>
       <div class="tools">
-        ${iconBtn("edit", "Düzenle", act("openMemoryModal", m.slug))}
-        ${iconBtn("trash", "Çöpe taşı", act("deleteMemoryBySlug", m.slug))}
+        ${iconBtn("edit", tr("Düzenle"), act("openMemoryModal", m.slug))}
+        ${iconBtn("trash", tr("Çöpe taşı"), act("deleteMemoryBySlug", m.slug))}
       </div>
     </header>
     <div class="md">${body}</div>
     <footer>
-      ${m.tags.length ? `<div class="tags">${m.tags.map((t) => `<button ${act("searchTag", t)} title="Bu etiketi ara">#${escapeHtml(t)}</button>`).join("")}</div>` : ""}
-      ${related.length ? `<h3>İlgili tecrübeler</h3><div class="rows">${related.map((x) => `
+      ${m.tags.length ? `<div class="tags">${m.tags.map((t) => `<button ${act("searchTag", t)} title="${tr("Bu etiketi ara")}">#${escapeHtml(t)}</button>`).join("")}</div>` : ""}
+      ${related.length ? `<h3>${tr("İlgili tecrübeler")}</h3><div class="rows">${related.map((x) => `
         <button type="button" ${act("openMemoryInView", x.slug)}><strong>${escapeHtml(x.title)}</strong><span class="meta">${category(x.category)}</span></button>`).join("")}</div>` : ""}
       <div class="path">${escapeHtml(m.file_path.replace(STATE.vault_path + "/", ""))}</div>
     </footer>`;
@@ -1217,7 +1229,7 @@ function renderMemoriesView() {
   const none = !STATE.memories.length;
   $("view-memories").classList.toggle("none", none);
   $("memory-filters").innerHTML = ["all", ...cats].map((c) => `
-    <button class="${c === memoryFilter ? "active" : ""}" aria-pressed="${c === memoryFilter}" ${act("setMemoryFilter", c)}>${c === "all" ? "Tümü" : category(c)}
+    <button class="${c === memoryFilter ? "active" : ""}" aria-pressed="${c === memoryFilter}" ${act("setMemoryFilter", c)}>${c === "all" ? tr("Tümü") : category(c)}
       <b>${c === "all" ? found.length : found.filter((m) => m.category === c).length}</b></button>`).join("");
 
   // Liste yeniden çizilirken yeri ve klavye odağı kaybolmasın
@@ -1225,8 +1237,8 @@ function renderMemoriesView() {
   const scroll = col.scrollTop;
   const focused = col.contains(document.activeElement);
   col.innerHTML = memoryListHtml(list) || (none
-    ? `<p class="empty">Henüz tecrübe yok. Çözdüğün bir hatayı ya da aldığın bir kararı kaydet; bağlı AI'lar da buraya yazar.</p>`
-    : `<p class="empty">Eşleşen tecrübe yok.</p><button class="btn" ${act("clearMemorySearch")}>Aramayı temizle</button>`);
+    ? `<p class="empty">${tr("Henüz tecrübe yok. Çözdüğün bir hatayı ya da aldığın bir kararı kaydet; bağlı AI'lar da buraya yazar.")}</p>`
+    : `<p class="empty">${tr("Eşleşen tecrübe yok.")}</p><button class="btn" ${act("clearMemorySearch")}>${tr("Aramayı temizle")}</button>`);
   col.scrollTop = scroll;
   if (focused) col.querySelector(".active")?.focus({ preventScroll: true });
 
@@ -1254,8 +1266,8 @@ function renderAgentsNote() {
   const dirty = agentsDirty();
   note.style.display = dirty ? "block" : "none";
   note.textContent = dirty && STATE.agents_md !== agentsBase
-    ? "Kaydedilmemiş yazın var ve dosya bu sırada diskte değişti. Kaydederken sorulacak."
-    : "Kaydedilmemiş değişiklik var";
+    ? tr("Kaydedilmemiş yazın var ve dosya bu sırada diskte değişti. Kaydederken sorulacak.")
+    : tr("Kaydedilmemiş değişiklik var");
 }
 
 const AI_TOOLS = {
@@ -1263,8 +1275,8 @@ const AI_TOOLS = {
   cursor: ["Cursor", "json"], "claude-desktop": ["Claude Desktop", "json"],
 };
 const AI_STATES = {
-  bagli: "Bağlandı", bekliyor: "Ayarı hazır, henüz hiç bağlanmadı", yok: "Bağlı değil", "kurulu-degil": "Bu bilgisayarda bulunamadı", kapali: "Eklenmiş ama kapalı",
-  eski: "Uygulamanın eski yerini gösteriyor", "baska-kasa": "Başka bir kasaya bağlı", okunamadi: "Ayar dosyası okunamadı",
+  bagli: tr("Bağlandı"), bekliyor: tr("Ayarı hazır, henüz hiç bağlanmadı"), yok: tr("Bağlı değil"), "kurulu-degil": tr("Bu bilgisayarda bulunamadı"), kapali: tr("Eklenmiş ama kapalı"),
+  eski: tr("Uygulamanın eski yerini gösteriyor"), "baska-kasa": tr("Başka bir kasaya bağlı"), okunamadi: tr("Ayar dosyası okunamadı"),
 };
 let connections = [];
 let openTool = null; // kurulum adımları açık olan araç
@@ -1290,20 +1302,22 @@ function setupHtml(c) {
   const file = `<code>${escapeHtml(c.config)}</code>`;
   const renew = c.status === "eski" || c.status === "baska-kasa";
   const add = {
-    cli: [renew && "Önce eskisini kaldır: <code>claude mcp remove --scope user ai-ikinci-beyin</code>", "Bu komutu terminalde bir kez çalıştır:"],
-    toml: [`${file} dosyasını aç.`, renew ? "Eski <code>ai-ikinci-beyin</code> bölümünün yerine bunu yaz:" : "Bunu dosyanın sonuna ekle:"],
-    json: [`${file} dosyasını aç, yoksa oluştur.`, `Bunu yapıştır. Dosyada başka araçlar varsa yalnız <code>"ai-ikinci-beyin"</code> bölümünü ${renew ? "eskisinin yerine yaz" : "onların yanına ekle"}:`],
+    cli: [renew && tr("Önce eskisini kaldır: <code>claude mcp remove --scope user ai-ikinci-beyin</code>"), tr("Bu komutu terminalde bir kez çalıştır:")],
+    toml: [tr("{0} dosyasını aç.", file), renew ? tr("Eski <code>ai-ikinci-beyin</code> bölümünün yerine bunu yaz:") : tr("Bunu dosyanın sonuna ekle:")],
+    json: [tr("{0} dosyasını aç, yoksa oluştur.", file), renew
+      ? tr("Bunu yapıştır. Dosyada başka araçlar varsa yalnız <code>\"ai-ikinci-beyin\"</code> bölümünü eskisinin yerine yaz:")
+      : tr("Bunu yapıştır. Dosyada başka araçlar varsa yalnız <code>\"ai-ikinci-beyin\"</code> bölümünü onların yanına ekle:")],
   };
-  if (c.status === "bekliyor") return `<div class="setup"><p class="hint">Ayar ${file} dosyasında hazır. ${escapeHtml(AI_TOOLS[c.id][0])} uygulamasını kapatıp aç. İlk bağlandığında burada işaretlenir.</p></div>`;
-  if (c.status === "bagli") return `<div class="setup"><p class="hint">Yapman gereken bir şey yok. Ayar ${file} dosyasında duruyor.</p></div>`;
-  if (c.status === "okunamadi") return `<div class="setup"><p class="hint">${file} dosyasında yazım hatası var ya da dosya açılamıyor. Düzelttikten sonra yukarıdaki “Hafızayı dene”ye bas.</p></div>`;
-  if (c.status === "kapali") return `<div class="setup"><p class="hint">${file} dosyasında <code>ai-ikinci-beyin</code> kapatılmış. ${kind === "toml" ? "<code>enabled = false</code>" : "<code>\"disabled\": true</code>"} satırını silince açılır.</p></div>`;
+  if (c.status === "bekliyor") return `<div class="setup"><p class="hint">${tr("Ayar {0} dosyasında hazır. {1} uygulamasını kapatıp aç. İlk bağlandığında burada işaretlenir.", file, AI_TOOLS[c.id][0])}</p></div>`;
+  if (c.status === "bagli") return `<div class="setup"><p class="hint">${tr("Yapman gereken bir şey yok. Ayar {0} dosyasında duruyor.", file)}</p></div>`;
+  if (c.status === "okunamadi") return `<div class="setup"><p class="hint">${tr("{0} dosyasında yazım hatası var ya da dosya açılamıyor. Düzelttikten sonra yukarıdaki “Hafızayı dene”ye bas.", file)}</p></div>`;
+  if (c.status === "kapali") return `<div class="setup"><p class="hint">${tr("{0} dosyasında <code>ai-ikinci-beyin</code> kapatılmış. {1} satırını silince açılır.", file, kind === "toml" ? "<code>enabled = false</code>" : "<code>\"disabled\": true</code>")}</p></div>`;
   const steps = add[kind];
   return `
     <div class="setup">
       <ol>${steps.filter(Boolean).map((s) => `<li>${s}</li>`).join("")}</ol>
-      <div class="codebox"><pre><code>${escapeHtml(setupText(kind))}</code></pre>${iconBtn("copy", "Kopyala", act("copySetup", kind))}</div>
-      <p class="hint">Sonra ${escapeHtml(AI_TOOLS[c.id][0])} uygulamasını kapatıp aç.</p>
+      <div class="codebox"><pre><code>${escapeHtml(setupText(kind))}</code></pre>${iconBtn("copy", tr("Kopyala"), act("copySetup", kind))}</div>
+      <p class="hint">${tr("Sonra {0} uygulamasını kapatıp aç.", AI_TOOLS[c.id][0])}</p>
     </div>`;
 }
 
@@ -1319,11 +1333,11 @@ function renderAiTools() {
       <div class="ai-tool ${on ? "on" : ""}">
         <span class="lamp" aria-hidden="true">${on ? icon("check") : ""}</span>
         <div><strong>${AI_TOOLS[c.id][0]}</strong>
-          <span class="meta ${warn ? "late" : ""}">${metaLine(AI_STATES[c.status] ?? escapeHtml(c.status), c.last_used ? `son ${ago(c.last_used)}` : "")}</span></div>
-        <button class="${on || waits(c) || c.status === "kurulu-degil" ? "link" : "btn"}" aria-expanded="${open}" ${act("toggleTool", c.id)}>${open ? "Kapat" : on ? "Nerede?" : waits(c) ? "Ne yapmalıyım?" : warn ? "Düzelt" : "Bağla"}</button>
+          <span class="meta ${warn ? "late" : ""}">${metaLine(AI_STATES[c.status] ?? escapeHtml(c.status), c.last_used ? tr("son {0}", ago(c.last_used)) : "")}</span></div>
+        <button class="${on || waits(c) || c.status === "kurulu-degil" ? "link" : "btn"}" aria-expanded="${open}" ${act("toggleTool", c.id)}>${open ? tr("Kapat") : on ? tr("Nerede?") : waits(c) ? tr("Ne yapmalıyım?") : warn ? tr("Düzelt") : tr("Bağla")}</button>
         ${open ? setupHtml(c) : ""}
       </div>`;
-  }).join("") || `<p class="empty">Araçlara bakılıyor…</p>`;
+  }).join("") || `<p class="empty">${tr("Araçlara bakılıyor…")}</p>`;
 }
 
 async function loadConnections() {
@@ -1331,7 +1345,7 @@ async function loadConnections() {
     connections = (await apiCall("/api/connections")).items;
   } catch (err) {
     if (err.status !== 404) throw err;
-    $("ai-tools").innerHTML = `<p class="empty">Bu ekran yenilendi. Görmek için uygulamayı kapatıp yeniden aç.</p>`;
+    $("ai-tools").innerHTML = `<p class="empty">${tr("Bu ekran yenilendi. Görmek için uygulamayı kapatıp yeniden aç.")}</p>`;
     return;
   }
   renderAiTools();
@@ -1342,14 +1356,14 @@ function toggleTool(id) {
   renderAiTools();
 }
 
-const copySetup = (kind) => copyText(setupText(kind), "Kopyalandı");
+const copySetup = (kind) => copyText(setupText(kind), tr("Kopyalandı"));
 
 async function tryConnection() {
-  showToast("Deneniyor…");
+  showToast(tr("Deneniyor…"));
   const res = await apiCall("/api/connections/try", "POST");
-  if (!res.ok) throw new Error("Hafıza sunucusu yanıt vermedi. Uygulamayı kapatıp yeniden aç, sonra bir daha dene.");
+  if (!res.ok) throw new Error(tr("Hafıza sunucusu yanıt vermedi. Uygulamayı kapatıp yeniden aç, sonra bir daha dene."));
   await loadConnections();
-  showToast("Mim'in hafızası çalışıyor");
+  showToast(tr("Mim'in hafızası çalışıyor"));
 }
 
 function renderMcpView() {
@@ -1375,7 +1389,7 @@ function editAgentsMd() {
 }
 
 async function cancelAgentsMd() {
-  if (agentsDirty() && !await askConfirm("Değişiklikler silinsin mi?", "Kurallarda yaptığın değişiklikler kaydedilmedi.", "Değişiklikleri sil")) return;
+  if (agentsDirty() && !await askConfirm(tr("Değişiklikler silinsin mi?"), tr("Kurallarda yaptığın değişiklikler kaydedilmedi."), tr("Değişiklikleri sil"))) return;
   agentsBase = null;
   renderMcpView();
   setAgentsEditing(false);
@@ -1387,14 +1401,14 @@ async function saveAgentsMd() {
     await apiCall("/api/agents-md", "PUT", { content, expected: { content: agentsBase } });
   } catch (err) {
     if (err.status !== 409) throw err;
-    if (!await askConfirm("AGENTS.md sen yazarken değişti", "Dosyanın diskteki hali senin başladığın halden farklı. Senin yazdığın onun yerine geçsin mi?", "Benimkini kaydet")) return;
+    if (!await askConfirm(tr("AGENTS.md sen yazarken değişti"), tr("Dosyanın diskteki hali senin başladığın halden farklı. Senin yazdığın onun yerine geçsin mi?"), tr("Benimkini kaydet"))) return;
     await apiCall("/api/agents-md", "PUT", { content });
   }
   agentsBase = content;
   setAgentsEditing(false);
   await refreshState();
   renderAgentsNote();
-  showToast("Kurallar kaydedildi");
+  showToast(tr("Kurallar kaydedildi"));
 }
 
 /* ------------------------------------------------------------ ÇÖP & YEDEK */
@@ -1406,31 +1420,31 @@ let historyShown = HISTORY_STEP;
 
 async function loadTrashView() {
   const [trash, backup, past] = await Promise.all([apiCall("/api/trash"), apiCall("/api/backup"), apiCall("/api/backup/history")]).catch((err) => {
-    if (err.status === 404) $("backup-status").textContent = "Bu ekran yenilendi. Görmek için uygulamayı kapatıp yeniden aç.";
-    throw err.status === 404 ? new Error("Uygulamayı kapatıp yeniden aç.") : err;
+    if (err.status === 404) $("backup-status").textContent = tr("Bu ekran yenilendi. Görmek için uygulamayı kapatıp yeniden aç.");
+    throw err.status === 404 ? new Error(tr("Uygulamayı kapatıp yeniden aç.")) : err;
   });
   const n = trash.items.length;
-  $("trash-title").textContent = n ? `Silinenler (${n})` : "Silinenler";
+  $("trash-title").textContent = n ? tr("Silinenler ({0})", n) : tr("Silinenler");
   $("trash-list").innerHTML = (trashAll ? trash.items : trash.items.slice(0, TRASH_FIRST)).map((t) => `
     <div class="row">
-      <button class="open" ${act("openTrashItem", t.id)}><strong>${escapeHtml(t.title)}</strong><span class="meta">${metaLine(TRASH_KINDS[t.kind] || escapeHtml(t.kind), `${ago(t.deleted_at)} silindi`)}</span></button>
-      <button class="btn" ${act("restoreTrash", t.id)}>Geri al</button>
+      <button class="open" ${act("openTrashItem", t.id)}><strong>${escapeHtml(t.title)}</strong><span class="meta">${metaLine(TRASH_KINDS[t.kind] || escapeHtml(t.kind), tr("{0} silindi", ago(t.deleted_at)))}</span></button>
+      <button class="btn" ${act("restoreTrash", t.id)}>${RESTORE}</button>
     </div>
-  `).join("") || `<p class="empty">Çöp kutusu boş. Sildiğin her şey önce buraya gelir.</p>`;
+  `).join("") || `<p class="empty">${tr("Çöp kutusu boş. Sildiğin her şey önce buraya gelir.")}</p>`;
   $("trash-more").hidden = trashAll || n <= TRASH_FIRST;
-  $("trash-more").textContent = `Hepsini göster (${n})`;
+  $("trash-more").textContent = tr("Hepsini göster ({0})", n);
   $("empty-trash-btn").style.display = n ? "" : "none";
   $("backup-status").innerHTML = backup.error
-    ? `<span class="late">Son yedek alınamadı.</span> ${escapeHtml(backup.error)}`
+    ? `<span class="late">${tr("Son yedek alınamadı.")}</span> ${escapeHtml(trServer(backup.error))}`
     : {
-      otomatik: `Açık, 5 dakikada bir bakıp değişeni kaydediyor. <strong>Son yedek ${ago(backup.last)}.</strong>`,
-      kullanici: "Kayıt klasöründe senin kurduğun bir git deposu var. Uygulama ona karışmıyor, yedeği sen yönetiyorsun.",
-      kurulmadi: "Henüz yedek alınmadı.",
-      yok: "Git kurulu olmadığı için otomatik yedek alınamıyor.",
+      otomatik: `${tr("Açık, 5 dakikada bir bakıp değişeni kaydediyor.")} <strong>${tr("Son yedek {0}.", ago(backup.last))}</strong>`,
+      kullanici: tr("Kayıt klasöründe senin kurduğun bir git deposu var. Uygulama ona karışmıyor, yedeği sen yönetiyorsun."),
+      kurulmadi: tr("Henüz yedek alınmadı."),
+      yok: tr("Git kurulu olmadığı için otomatik yedek alınamıyor."),
     }[backup.mode];
   $("backup-now").hidden = backup.mode === "kullanici" || backup.mode === "yok";
-  $("copy-status").innerHTML = "Otomatik yedek aynı diskte durur, disk bozulursa o da gider. Çıkan zip dosyasını USB belleğe ya da buluta koy. " +
-    `<strong>${backup.copied ? `Son kopya ${ago(backup.copied)}:</strong> <code>${escapeHtml(backup.copy_path)}</code>` : "Henüz kopya çıkarmadın.</strong>"}`;
+  $("copy-status").innerHTML = tr("Otomatik yedek aynı diskte durur, disk bozulursa o da gider. Çıkan zip dosyasını USB belleğe ya da buluta koy.") + " " +
+    `<strong>${backup.copied ? `${tr("Son kopya {0}:", ago(backup.copied))}</strong> <code>${escapeHtml(backup.copy_path)}</code>` : `${tr("Henüz kopya çıkarmadın.")}</strong>`}`;
   historyItems = past.items;
   renderHistory();
 }
@@ -1439,7 +1453,7 @@ function renderHistory() {
   $("history-box").hidden = !historyItems.length;
   $("history-list").innerHTML = historyItems.slice(0, historyShown).map((v) => `
     <div class="version"><span class="meta">${ago(v.at)}</span><div>${v.records.map((r) => `
-      <button class="open" ${act("openOldVersion", r.version, r.path, v.at)}><strong>${escapeHtml(r.title)}</strong><span class="meta">${metaLine(r.kind === "kurallar" ? "Kurallar" : TRASH_KINDS[r.kind], r.change)}</span></button>`).join("")}</div></div>`).join("");
+      <button class="open" ${act("openOldVersion", r.version, r.path, v.at)}><strong>${escapeHtml(r.kind === "kurallar" ? tr("Ortak kurallar") : r.title)}</strong><span class="meta">${metaLine(r.kind === "kurallar" ? tr("Kurallar") : TRASH_KINDS[r.kind], trServer(r.change))}</span></button>`).join("")}</div></div>`).join("");
   $("history-more").hidden = historyItems.length <= historyShown;
 }
 
@@ -1457,8 +1471,8 @@ function showOld(title, when, item, foot) {
   const part = (label, text) => (text ? `<h3>${label}</h3><p>${escapeHtml(text)}</p>` : "");
   $("old-title").textContent = title;
   $("old-when").innerHTML = when;
-  $("old-body").innerHTML = part("Nerede kaldım", item.where_i_left) + part("Sıradaki adım", item.next_step) +
-    (item.body?.trim() ? renderMarkdown(item.body) : item.where_i_left || item.next_step ? "" : `<p class="empty">İçinde başka yazı yok.</p>`);
+  $("old-body").innerHTML = part(tr("Nerede kaldım"), item.where_i_left) + part(tr("Sıradaki adım"), item.next_step) +
+    (item.body?.trim() ? renderMarkdown(item.body) : item.where_i_left || item.next_step ? "" : `<p class="empty">${tr("İçinde başka yazı yok.")}</p>`);
   $("old-foot").innerHTML = foot;
   if (!$("old-modal").classList.contains("open")) showModal("old-modal");
   $("old-foot").lastElementChild.focus();
@@ -1466,25 +1480,25 @@ function showOld(title, when, item, foot) {
 
 async function openTrashItem(id) {
   const t = await apiCall(`/api/trash/item?id=${encodeURIComponent(id)}`);
-  const when = metaLine(TRASH_KINDS[t.kind], t.project && escapeHtml(t.project), t.due && `son tarih ${escapeHtml(t.due)}`, `${ago(t.deleted_at)} silindi`);
-  showOld(t.title, when, t, `<button class="link danger" ${act("deleteForever", id, t.title)}>Kalıcı sil</button><button class="btn btn-primary" ${act("restoreTrash", id)}>Geri al</button>`);
+  const when = metaLine(TRASH_KINDS[t.kind], t.project && escapeHtml(t.project), t.due && tr("son tarih {0}", escapeHtml(t.due)), tr("{0} silindi", ago(t.deleted_at)));
+  showOld(t.title, when, t, `<button class="link danger" ${act("deleteForever", id, t.title)}>${tr("Kalıcı sil")}</button><button class="btn btn-primary" ${act("restoreTrash", id)}>${RESTORE}</button>`);
 }
 
 async function deleteForever(id, title) {
-  if (!await askConfirm("Kalıcı olarak silinsin mi?", `“${title}” çöp kutusundan da kalkar, buradan geri alınamaz. Yedekteki eski sürümlerde izi kalabilir.`, "Kalıcı sil")) return;
+  if (!await askConfirm(tr("Kalıcı olarak silinsin mi?"), tr("“{0}” çöp kutusundan da kalkar, buradan geri alınamaz. Yedekteki eski sürümlerde izi kalabilir.", title), tr("Kalıcı sil"))) return;
   await apiCall("/api/trash/delete", "POST", { id });
   hideModal("old-modal");
   await refreshState();
   await loadTrashView();
-  showToast("Kalıcı olarak silindi");
+  showToast(tr("Kalıcı olarak silindi"));
 }
 
 async function openOldVersion(version, path, at) {
   const old = await apiCall(`/api/backup/version?v=${encodeURIComponent(version)}&path=${encodeURIComponent(path)}`);
-  const state = old.same ? "şu anki hâliyle aynı" : old.exists ? "şu anki hâlinden farklı" : "bu kayıt artık yok";
-  showOld(old.title, metaLine(`${shortDate(parseDate(at))} ${at.slice(11)} ${version.endsWith("^") ? "silinmeden önceki hâli" : "yedeğindeki hâli"}`, state), old,
-    `<button class="btn" ${act("closeModal", "old-modal")}>Kapat</button>` +
-    (old.same ? "" : `<button class="btn btn-primary" ${act("restoreVersion", version, path)}>${old.exists ? "Bu hâline döndür" : "Kaydı geri getir"}</button>`));
+  const state = old.same ? tr("şu anki hâliyle aynı") : old.exists ? tr("şu anki hâlinden farklı") : tr("bu kayıt artık yok");
+  showOld(old.title, metaLine(tr(version.endsWith("^") ? "{0} silinmeden önceki hâli" : "{0} yedeğindeki hâli", `${shortDate(parseDate(at))} ${at.slice(11)}`), state), old,
+    `<button class="btn" ${act("closeModal", "old-modal")}>${tr("Kapat")}</button>` +
+    (old.same ? "" : `<button class="btn btn-primary" ${act("restoreVersion", version, path)}>${old.exists ? tr("Bu hâline döndür") : tr("Kaydı geri getir")}</button>`));
 }
 
 async function restoreVersion(version, path) {
@@ -1492,14 +1506,14 @@ async function restoreVersion(version, path) {
   hideModal("old-modal");
   await refreshState();
   if (currentView === "trash") await loadTrashView();
-  showToast(`Eski hâline döndü: ${res.title}`, res.undo ? { undo: () => restoreVersion(res.undo, path) } : {});
+  showToast(tr("Eski hâline döndü: {0}", res.title), res.undo ? { undo: () => restoreVersion(res.undo, path) } : {});
 }
 
 async function exportCopy() {
-  showToast("Kopya hazırlanıyor…");
+  showToast(tr("Kopya hazırlanıyor…"));
   const res = await apiCall("/api/backup/copy", "POST");
   await loadTrashView();
-  showToast(`Kopya hazır, ${res.count} dosya`);
+  showToast(tr("Kopya hazır, {0} dosya", res.count));
 }
 
 async function restoreTrash(id) {
@@ -1507,22 +1521,22 @@ async function restoreTrash(id) {
   if ($("old-modal").classList.contains("open")) hideModal("old-modal");
   await refreshState();
   if (currentView === "trash") await loadTrashView();
-  showToast(`Geri alındı: ${res.title}`);
+  showToast(tr("Geri alındı: {0}", res.title));
 }
 
 async function emptyTrash() {
-  if (!await askConfirm("Çöp kutusu boşaltılsın mı?", `${STATE.trash_count} kayıt kalıcı olarak silinir, buradan geri alınamaz. Yedekteki eski sürümlerde izleri kalabilir.`, "Boşalt")) return;
+  if (!await askConfirm(tr("Çöp kutusu boşaltılsın mı?"), tr("{0} kayıt kalıcı olarak silinir, buradan geri alınamaz. Yedekteki eski sürümlerde izleri kalabilir.", STATE.trash_count), tr("Boşalt"))) return;
   await apiCall("/api/trash", "DELETE");
   await refreshState();
   await loadTrashView();
-  showToast("Çöp kutusu boşaltıldı");
+  showToast(tr("Çöp kutusu boşaltıldı"));
 }
 
 async function backupNow() {
   const res = await apiCall("/api/backup", "POST");
   await loadTrashView();
-  if (!res.ok) throw new Error(res.error || "Yedek alınamadı.");
-  showToast(res.changed ? "Yedek alındı" : "Yedek zaten güncel");
+  if (!res.ok) throw new Error(trServer(res.error) || tr("Yedek alınamadı."));
+  showToast(res.changed ? tr("Yedek alındı") : tr("Yedek zaten güncel"));
 }
 
 /* --------------------------------------------------------------- MODALLAR */
@@ -1551,7 +1565,7 @@ function hideModal(id) {
 const formDirty = (id) => Boolean(forms[id]) && !same(forms[id].read(), forms[id].initial);
 
 async function closeModal(id) {
-  if (formDirty(id) && !await askConfirm("Kaydetmeden kapatılsın mı?", "Yazdıkların kaybolacak.", "Kapat, kaydetme")) return;
+  if (formDirty(id) && !await askConfirm(tr("Kaydetmeden kapatılsın mı?"), tr("Yazdıkların kaybolacak."), tr("Kapat, kaydetme"))) return;
   delete forms[id];
   hideModal(id);
 }
@@ -1590,15 +1604,15 @@ function readProjectForm() {
 function openProjectModal(slug = null, focus = slug ? "pm-where" : "pm-title") {
   const p = slug ? STATE.projects.find((x) => x.slug === slug) : {
     title: "", status: "aktif", progress: 0, last_ai: "Ben", where_i_left: "", next_step: "", stack: "", repo_path: "",
-    body: "## Proje Özeti\n\n## Mimari Notlar\n- ",
+    body: tr("## Proje Özeti\n\n## Mimari Notlar\n- "),
   };
   if (!p) return;
-  $("project-modal-title").textContent = slug ? p.title : "Yeni proje";
+  $("project-modal-title").textContent = slug ? p.title : tr("Yeni proje");
   // Güncellerken önce nerede kaldığın sorulur; seyrek değişen bilgiler kapalı durur
   const more = $("pm-more");
   if (slug) more.querySelector("summary").after($("pm-title-box"));
   else more.parentElement.prepend($("pm-title-box"));
-  $("pm-more-label").textContent = slug ? "Ad, teknolojiler, klasör, notlar" : "Teknolojiler, klasör, notlar";
+  $("pm-more-label").textContent = slug ? tr("Ad, teknolojiler, klasör, notlar") : tr("Teknolojiler, klasör, notlar");
   more.open = focus === "pm-body";
   $("pm-title").value = p.title;
   setSelect("pm-status", p.status);
@@ -1617,7 +1631,7 @@ function openProjectModal(slug = null, focus = slug ? "pm-where" : "pm-title") {
 async function submitProjectForm() {
   const { slug, base, read } = forms["project-modal"];
   const data = read();
-  if (!data.title) throw new Error("Lütfen proje adını yaz.");
+  if (!data.title) throw new Error(tr("Lütfen proje adını yaz."));
   const saved = slug
     ? await saveChanges(`/api/projects/${encodeURIComponent(slug)}`, data, base)
     : await apiCall("/api/projects", "POST", data);
@@ -1625,16 +1639,16 @@ async function submitProjectForm() {
   finishForm("project-modal");
   gitCache.delete(saved.slug);
   await refreshState();
-  showToast("Proje kaydedildi");
+  showToast(tr("Proje kaydedildi"));
 }
 
 async function deleteCurrentProject() {
   const { slug, base } = forms["project-modal"];
-  if (!await askConfirm("Proje silinsin mi?", `"${base.title}" çöp kutusuna taşınacak. Bağlı tecrübeler ve görevler silinmez.`, "Çöpe taşı")) return;
+  if (!await askConfirm(tr("Proje silinsin mi?"), tr("\"{0}\" çöp kutusuna taşınacak. Bağlı tecrübeler ve görevler silinmez.", base.title), tr("Çöpe taşı"))) return;
   const res = await apiCall(`/api/projects/${encodeURIComponent(slug)}`, "DELETE");
   finishForm("project-modal");
   await refreshState();
-  showToast("Proje çöpe taşındı", { undo: () => restoreTrash(res.trash_id) });
+  showToast(tr("Proje çöpe taşındı"), { undo: () => restoreTrash(res.trash_id) });
 }
 
 function readMemoryForm() {
@@ -1649,10 +1663,10 @@ function readMemoryForm() {
 function openMemoryModal(slug = null, draft = {}) {
   const m = slug ? STATE.memories.find((x) => x.slug === slug) : {
     title: draft.title ?? "", category: "hata-cozumu", ai_model: "Ben", projects: draft.projects ?? [], tags: [],
-    body: draft.body ?? "## Yaşanan Sorun / Bağlam\n\n## Öğrenilen Çözüm\n",
+    body: draft.body ?? tr("## Yaşanan Sorun / Bağlam\n\n## Öğrenilen Çözüm\n"),
   };
   if (!m) return;
-  $("memory-modal-title").textContent = slug ? "Tecrübeyi düzenle" : "Yeni tecrübe";
+  $("memory-modal-title").textContent = slug ? tr("Tecrübeyi düzenle") : tr("Yeni tecrübe");
   $("mm-title").value = m.title;
   setSelect("mm-category", m.category);
   setSelect("mm-ai", m.ai_model);
@@ -1660,7 +1674,7 @@ function openMemoryModal(slug = null, draft = {}) {
   const names = [...m.projects, ...STATE.projects.map((p) => p.title).filter((t) => !m.projects.includes(t))];
   $("mm-projects").innerHTML = names.map((n) => `
     <label><input type="checkbox" value="${escapeHtml(n)}" ${m.projects.includes(n) ? "checked" : ""}> ${escapeHtml(n)}</label>
-  `).join("") || "<span>Henüz proje yok</span>";
+  `).join("") || `<span>${tr("Henüz proje yok")}</span>`;
   $("mm-tags").value = m.tags.join(", ");
   $("mm-body").value = m.body;
   openForm("memory-modal", "mm-title", { slug, base: m, read: readMemoryForm, inboxSlug: draft.inboxSlug });
@@ -1669,7 +1683,7 @@ function openMemoryModal(slug = null, draft = {}) {
 async function submitMemoryForm() {
   const { slug, base, read, inboxSlug } = forms["memory-modal"];
   const data = read();
-  if (!data.title) throw new Error("Lütfen bir başlık gir.");
+  if (!data.title) throw new Error(tr("Lütfen bir başlık gir."));
   const saved = slug
     ? await saveChanges(`/api/memories/${encodeURIComponent(slug)}`, data, base)
     : await apiCall("/api/memories", "POST", data);
@@ -1679,15 +1693,15 @@ async function submitMemoryForm() {
   selectedMemorySlug = saved.slug;
   await refreshState();
   renderMemoriesView();
-  showToast("Tecrübe kaydedildi");
+  showToast(tr("Tecrübe kaydedildi"));
 }
 
 async function deleteMemoryBySlug(slug) {
   const m = STATE.memories.find((x) => x.slug === slug);
-  if (!m || !await askConfirm("Tecrübe notu silinsin mi?", `"${m.title}" çöp kutusuna taşınacak.`, "Çöpe taşı")) return;
+  if (!m || !await askConfirm(tr("Tecrübe notu silinsin mi?"), tr("\"{0}\" çöp kutusuna taşınacak.", m.title), tr("Çöpe taşı"))) return;
   const res = await apiCall(`/api/memories/${encodeURIComponent(slug)}`, "DELETE");
   await refreshState();
-  showToast("Tecrübe notu çöpe taşındı", { undo: () => restoreTrash(res.trash_id) });
+  showToast(tr("Tecrübe notu çöpe taşındı"), { undo: () => restoreTrash(res.trash_id) });
 }
 
 function readTaskForm() {
@@ -1701,7 +1715,7 @@ function openTaskModal(id) {
   const t = STATE.tasks.find((x) => x.id === id);
   if (!t) return;
   $("tm-title").value = t.title;
-  setOptions($("tm-project"), "Projesiz", t.project);
+  setOptions($("tm-project"), tr("Projesiz"), t.project);
   setSelect("tm-status", t.status);
   setSelect("tm-priority", t.priority);
   $("tm-due").value = t.due;
@@ -1713,8 +1727,8 @@ function openTaskModal(id) {
 function renderDueHint() {
   const d = parseDate($("tm-due").value);
   $("tm-due-hint").innerHTML = d
-    ? `${escapeHtml(d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" }))} <button class="link" ${act("clearDue")}>Tarihi kaldır</button>`
-    : "Tarih yok";
+    ? `${escapeHtml(d.toLocaleDateString(LOCALE, { day: "numeric", month: "long", weekday: "long" }))} <button class="link" ${act("clearDue")}>${tr("Tarihi kaldır")}</button>`
+    : tr("Tarih yok");
 }
 
 function clearDue() {
@@ -1731,11 +1745,11 @@ async function deleteCurrentTask() {
 async function submitTaskForm() {
   const { id, base, read } = forms["task-modal"];
   const data = read();
-  if (!data.title) throw new Error("Görev başlığı boş olamaz.");
+  if (!data.title) throw new Error(tr("Görev başlığı boş olamaz."));
   if (!await saveChanges(`/api/tasks/${encodeURIComponent(id)}`, data, base)) return;
   finishForm("task-modal");
   await refreshState();
-  showToast("Görev kaydedildi");
+  showToast(tr("Görev kaydedildi"));
 }
 
 /* ------------------------------------------------------------ GLOBAL ARAMA */
@@ -1764,9 +1778,9 @@ const resultHtml = (attrs, title, sub = "", hue = null) =>
 function renderQuickActions() {
   const active = STATE.projects.filter((p) => p.status === "aktif").slice(0, 5);
   showResults(
-    (active.length ? "<h3>Projeye git</h3>" + active.map((p) => resultHtml(act("openProject", p.slug), p.title, "", hueClass(p.slug))).join("") : "") +
-    "<h3>Ekle</h3>" + resultHtml(act("focusQuickTask"), "Yeni görev") + resultHtml(act("focusInbox"), "Yeni not") +
-    resultHtml(act("openMemoryModal"), "Yeni tecrübe") + resultHtml(act("openProjectModal"), "Yeni proje"));
+    (active.length ? `<h3>${tr("Projeye git")}</h3>` + active.map((p) => resultHtml(act("openProject", p.slug), p.title, "", hueClass(p.slug))).join("") : "") +
+    `<h3>${tr("Ekle")}</h3>` + resultHtml(act("focusQuickTask"), tr("Yeni görev")) + resultHtml(act("focusInbox"), tr("Yeni not")) +
+    resultHtml(act("openMemoryModal"), tr("Yeni tecrübe")) + resultHtml(act("openProjectModal"), tr("Yeni proje")));
 }
 
 function showResults(html) {
@@ -1799,13 +1813,13 @@ async function handleGlobalSearch() {
   const group = (label, items, attrs, sub, hue = () => null) =>
     (items.length ? `<h3>${label}</h3>` + items.slice(0, 6).map((x) => resultHtml(attrs(x), x.title, sub(x), hue(x))).join("") : "");
   const html =
-    group("Projeler", res.projects, (p) => act("openProject", p.slug), (p) => plain(p.where_i_left), (p) => hueClass(p.slug)) +
-    group("Tecrübeler", res.memories, (m) => act("openMemoryInView", m.slug), (m) => plain(m.snippet)) +
-    group("Görevler", res.tasks, (t) => act("openTaskModal", t.id), (t) => t.project) +
-    group("Notlar", res.inbox, () => act("switchView", "inbox"), (n) => plain(n.snippet));
+    group(tr("Projeler"), res.projects, (p) => act("openProject", p.slug), (p) => plain(p.where_i_left), (p) => hueClass(p.slug)) +
+    group(tr("Tecrübeler"), res.memories, (m) => act("openMemoryInView", m.slug), (m) => plain(m.snippet)) +
+    group(tr("Görevler"), res.tasks, (t) => act("openTaskModal", t.id), (t) => t.project) +
+    group(tr("Notlar"), res.inbox, () => act("switchView", "inbox"), (n) => plain(n.snippet));
   showResults(html
-    ? (res.partial ? "<p>Kelimelerin hepsi birlikte geçmiyor, en yakın sonuçlar:</p>" : "") + html
-    : `<p>"${escapeHtml(q)}" için sonuç yok.</p>`);
+    ? (res.partial ? `<p>${tr("Kelimelerin hepsi birlikte geçmiyor, en yakın sonuçlar:")}</p>` : "") + html
+    : `<p>${tr("\"{0}\" için sonuç yok.", escapeHtml(q))}</p>`);
 }
 
 /* ----------------------------------------------------------------- HARİTA */
@@ -1850,7 +1864,7 @@ function readGraph() {
     if (!edges.has(key)) edges.set(key, { a: nodes.get(a), b: nodes.get(b), kind });
   };
 
-  add("core", { type: "core", r: 21, label: "Ortak kurallar" });
+  add("core", { type: "core", r: 21, label: tr("Ortak kurallar") });
   for (const p of STATE.projects) {
     const id = "project:" + p.slug;
     add(id, { type: "project", r: 29, label: p.title, item: p, hue: hueClass(p.slug) });
@@ -1861,7 +1875,7 @@ function readGraph() {
       link(id, "task:" + t.id, "own");
     }
     if (tasks.length > MAP_TASKS) {
-      add("more:" + p.slug, { type: "task", more: true, r: 8, label: `${tasks.length - MAP_TASKS} görev daha`, item: { project: p.title }, hue: hueClass(p.slug) });
+      add("more:" + p.slug, { type: "task", more: true, r: 8, label: tr("{0} görev daha", tasks.length - MAP_TASKS), item: { project: p.title }, hue: hueClass(p.slug) });
       link(id, "more:" + p.slug, "own");
     }
   }
@@ -2032,8 +2046,8 @@ const mapDisc = {
 };
 
 function mapNodeHtml(n) {
-  const kind = { core: "", project: "Proje: ", memory: "Tecrübe: ", task: n.more ? "" : "Görev: " }[n.type];
-  const sub = n.type === "project" ? `<small>%${n.item.progress}</small>` : n.type === "task" && !n.more && n.item.due ? `<small>${dueHtml(n.item)}</small>` : "";
+  const kind = { core: "", project: tr("Proje: "), memory: tr("Tecrübe: "), task: n.more ? "" : tr("Görev: ") }[n.type];
+  const sub = n.type === "project" ? `<small>${tr("%{0}", n.item.progress)}</small>` : n.type === "task" && !n.more && n.item.due ? `<small>${dueHtml(n.item)}</small>` : "";
   const extra = n.type === "project" ? n.item.status : n.type === "task" && dueHtml(n.item).includes('"late"') ? "overdue" : n.more ? "more" : "";
   return `<button type="button" class="mnode ${n.type} ${n.hue ?? ""} ${escapeHtml(extra)}" data-id="${escapeHtml(n.id)}" aria-label="${escapeHtml(kind + n.label)}" aria-pressed="false">
     <span class="disc">${mapDisc[n.type](n.item)}</span><span class="cap"><span>${escapeHtml(n.label)}</span>${sub}</span></button>`;
@@ -2274,21 +2288,21 @@ function showMapCard() {
   const part = (label, text) => (text ? `<h3>${label}</h3><p>${escapeHtml(text)}</p>` : "");
   const go = (label, action) => `<button class="btn btn-primary" ${action}>${label}</button>`;
   const [meta, body, buttons] = {
-    core: () => ["", `<p>Bütün AI'ların oturum başında okuduğu kurallar. Her proje buna bağlıdır.</p>`, go("Kuralları düzenle", act("switchView", "mcp"))],
-    project: () => [metaLine(STATUS_LABELS[item.status] || escapeHtml(item.status), `%${item.progress}`, `${escapeHtml(item.last_ai)}, ${ago(item.updated)}`),
-      part("Nerede kaldım", item.where_i_left) + part("Sıradaki adım", item.next_step), go("Projeyi aç", act("openProject", item.slug))],
-    memory: () => [metaLine(category(item.category), escapeHtml(item.ai_model), ago(item.updated)),
-      `<p class="clip">${escapeHtml(plain(item.body).slice(0, 320))}</p>`, go("Tecrübeyi oku", act("openMemoryInView", item.slug))],
-    task: () => (n.more ? ["", `<p>${escapeHtml(item.project)} projesinin haritaya sığmayan açık görevleri.</p>`, go("Görevlere git", act("switchView", "kanban"))]
-      : [metaLine({ todo: "Yapılacak", doing: "Devam ediyor" }[item.status], dueHtml(item), item.priority === "yuksek" ? "Yüksek öncelik" : ""), "",
-        go("Tamamla", act("moveTask", item.id, "done")) + `<button class="btn" ${act("openTaskModal", item.id)}>Düzenle</button>`]),
+    core: () => ["", `<p>${tr("Bütün AI'ların oturum başında okuduğu kurallar. Her proje buna bağlıdır.")}</p>`, go(tr("Kuralları düzenle"), act("switchView", "mcp"))],
+    project: () => [metaLine(STATUS_LABELS[item.status] || escapeHtml(item.status), tr("%{0}", item.progress), `${who(item.last_ai)}, ${ago(item.updated)}`),
+      part(tr("Nerede kaldım"), item.where_i_left) + part(tr("Sıradaki adım"), item.next_step), go(tr("Projeyi aç"), act("openProject", item.slug))],
+    memory: () => [metaLine(category(item.category), who(item.ai_model), ago(item.updated)),
+      `<p class="clip">${escapeHtml(plain(item.body).slice(0, 320))}</p>`, go(tr("Tecrübeyi oku"), act("openMemoryInView", item.slug))],
+    task: () => (n.more ? ["", `<p>${tr("{0} projesinin haritaya sığmayan açık görevleri.", escapeHtml(item.project))}</p>`, go(tr("Görevlere git"), act("switchView", "kanban"))]
+      : [metaLine({ todo: tr("Yapılacak"), doing: tr("Devam ediyor") }[item.status], dueHtml(item), item.priority === "yuksek" ? tr("Yüksek öncelik") : ""), "",
+        go(tr("Tamamla"), act("moveTask", item.id, "done")) + `<button class="btn" ${act("openTaskModal", item.id)}>${tr("Düzenle")}</button>`]),
   }[n.type]();
   const links = linkedNodes(n).filter((x) => x.type !== "core" || n.type === "memory");
   card.innerHTML = `
-    <header><strong class="${n.hue ?? ""}">${n.type === "project" ? mark : ""}${escapeHtml(n.label)}</strong>${iconBtn("x", "Kapat", act("selectMapNode", null))}</header>
+    <header><strong class="${n.hue ?? ""}">${n.type === "project" ? mark : ""}${escapeHtml(n.label)}</strong>${iconBtn("x", tr("Kapat"), act("selectMapNode", null))}</header>
     ${meta ? `<span class="meta">${meta}</span>` : ""}
     ${body}
-    ${links.length ? `<h3>Bağlantılar</h3><div class="map-links">${links.map((x) => `
+    ${links.length ? `<h3>${tr("Bağlantılar")}</h3><div class="map-links">${links.map((x) => `
       <button type="button" class="${x.hue ?? ""}" ${act("selectMapNode", x.id)}>${{ project: mark, memory: icon("note"), core: mark }[x.type] ?? `<i class="dot"></i>`}<span>${escapeHtml(x.label)}</span></button>`).join("")}</div>` : ""}
     <div class="actions">${buttons}</div>`;
 }
@@ -2392,7 +2406,7 @@ function bindMap() {
 
 /* ---------------------------------------------------- OLAYLAR & BAŞLANGIÇ */
 const ACTIONS = {
-  switchView, openSearch, showDone, showKanbanCol, clearDue, openProject, focusQuickTask, focusInbox, addProjectTask, addMemoryFor, toggleFinished, toggleHistory, deleteCurrentTask, toggleTheme, refreshState, undoToast, answerConfirm, closeModal,
+  switchView, openSearch, showDone, showKanbanCol, clearDue, openProject, focusQuickTask, focusInbox, addProjectTask, addMemoryFor, toggleFinished, toggleHistory, deleteCurrentTask, toggleTheme, toggleLang, refreshState, undoToast, answerConfirm, closeModal,
   openProjectModal, submitProjectForm, deleteCurrentProject, setProjectFilter, copyAiHandoff, openFolder,
   openMemoryModal, submitMemoryForm, deleteMemoryBySlug, setMemoryFilter, openMemoryInView, selectMemory, closeMemory, searchTag, clearMemorySearch, copyCode, openWikilink,
   addQuickTask, moveTask, removeTask, openTaskModal, submitTaskForm,

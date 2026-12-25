@@ -683,5 +683,49 @@ class InterfaceHooks(unittest.TestCase):
             self.assertRegex(self.html, rf'class="(?:[^"]* )?{re.escape(name)}(?: [^"]*)?"')
 
 
+class Language(unittest.TestCase):
+    """Yeni bir metin eklenince İngilizcesi unutulmasın."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.js = (ROOT / "static/app.js").read_text(encoding="utf-8")
+        cls.html = (ROOT / "static/index.html").read_text(encoding="utf-8")
+        lang = (ROOT / "static/lang.js").read_text(encoding="utf-8")
+        cls.en, cls.server = (json.loads(re.search(rf"const {name} = (\{{.*?\n\}});", lang, re.S)[1]) for name in ("EN", "EN_SERVER"))
+
+    def test_every_text_has_english(self):
+        used = {json.loads(f'"{m}"') for m in re.findall(r'\btr\("((?:[^"\\]|\\.)*)"', self.js)}
+        self.assertGreater(len(used), 200)
+        self.assertEqual(sorted(used - set(self.en)), [])
+        body = re.sub(r"<script.*?</script>|<symbol.*?</symbol>|<code.*?</code>", "", self.html, flags=re.S)
+        fixed = {t.strip() for t in re.findall(r">([^<>]+)<", body)} | set(re.findall(r'(?:title|aria-label|placeholder)="([^"]*)"', body))
+        same = {"", "0", "Mim", "EN", "English", "Normal", "Antigravity", "Claude", "Cursor", "GPT / Codex", "Esc", "Ctrl K",
+                "Ctrl + Enter", "Next.js, PostgreSQL", "docker, deploy"}
+        self.assertEqual(sorted(fixed - set(self.en) - same), [])
+
+    def test_no_untranslated_turkish_in_code(self):
+        code = re.sub(r'\btr\("(?:[^"\\]|\\.)*"', "", self.js)
+        code = re.sub(r"/\*.*?\*/|(?<![:\"'/])//[^\n]*", "", code, flags=re.S)
+        allowed = ("replace(/ı/g", "Nerede kaldım: .*", "silinmeden önceki hâli", " → Sıradaki: ", 'const RESTORE')
+        left = [ln.strip() for ln in code.splitlines() if re.search("[çğıöşüÇĞİÖŞÜ]", ln) and not any(a in ln for a in allowed)]
+        self.assertEqual(left, [])
+
+    def test_placeholders_match(self):
+        for key, value in {**self.en, **self.server}.items():
+            for text in value if isinstance(value, list) else [value]:
+                self.assertLessEqual(set(re.findall(r"\{\d\}", text)), set(re.findall(r"\{\d\}", key)), key)
+                self.assertTrue(text.strip(), key)
+
+    def test_server_errors_have_english(self):
+        known = [re.compile(re.sub(r"\\\{\d\\\}", ".+?", re.escape(k)) + "$") for k in self.server]
+        technical = ("Content-Length", "JSON", "application/json", "uç nokta", "'expected'")
+        for name in ("vault_engine.py", "server.py", "yedek.py"):
+            src = (ROOT / name).read_text(encoding="utf-8")
+            for text in re.findall(r'(?:Error\((?:\d+, )?|warnings\.append\()f?"((?:[^"\\]|\\.)+)"', src):
+                sample = re.sub(r"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", "x", text)
+                if not any(x in text for x in technical):
+                    self.assertTrue(any(k.match(sample) for k in known), f"{name}: {text}")
+
+
 if __name__ == "__main__":
     unittest.main()

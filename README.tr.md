@@ -34,7 +34,7 @@ Bu alanda iyi araçlar var, bazıları Mim'in yapmadığı şeyleri yapıyor. Ar
 | [basic-memory](https://github.com/basicmachines-co/basic-memory) | Obsidian ile kullanılan, anlama göre aranan Markdown bilgi ağı |
 | [mcp-memory-service](https://github.com/doobidoo/mcp-memory-service) | Kendi sunucunda çalışan, anlama göre arayan, panelli hafıza |
 | [Backlog.md](https://github.com/MrLesk/Backlog.md) | Git deposu içinde ayrıntılı görev yönetimi |
-| **Mim** | **"Nerede kaldım?", görevler ve tecrübeler tek Türkçe ekranda; bütün AI araçlarına ortak, PyPI ya da npm'den kurulacak bir şey yok** |
+| **Mim** | **"Nerede kaldım?", görevler ve tecrübeler tek ekranda, Türkçe ve İngilizce; bütün AI araçlarına ortak, PyPI ya da npm'den kurulacak bir şey yok** |
 
 **Mim'in yapmadıkları:** Yapay zekalı anlam araması yok; kelime kökü, Türkçe/İngilizce eş anlamlı listesi ve yazım düzeltmesi kullanır. Sohbetleri kendiliğinden kaydetmez; AI'ın Mim'i çağırması gerekir ve bazen unutabilir.
 
@@ -124,7 +124,7 @@ Obsidian'da `Kanban.md` içinden görev ekleyip taşıyabilirsin. Satır sonunda
 
 ## Katkı
 
-Fikir, hata bildirimi ve kod katkısı Türkçe ya da İngilizce olabilir. Başlamak için iyi yerler: İngilizce arayüz, görevlere açıklama ve yapılacaklar listesi, macOS desteği, eş anlamlı kelime listesi (`arama.py`).
+Fikir, hata bildirimi ve kod katkısı Türkçe ya da İngilizce olabilir. Başlamak için iyi yerler: yeni bir dil (çeviriler `static/lang.js` içinde), görevlere açıklama ve yapılacaklar listesi, macOS desteği, eş anlamlı kelime listesi (`arama.py`).
 
 Ayrıntı: [CONTRIBUTING.md](CONTRIBUTING.md). Mim işine yaradıysa bir yıldız, başkalarının da bulmasını kolaylaştırır.
 

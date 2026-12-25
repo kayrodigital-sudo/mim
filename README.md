@@ -3,11 +3,11 @@
 <p align="center"><b>One shared memory for all your AI coding tools.</b><br>Start with Claude, continue with Codex, finish in Antigravity. They all know where you left off.</p>
 <p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
 
-![Mim home screen: the last checkpoint, next step and tasks](docs/img/ana.png)
+![Mim home screen: the last checkpoint, next step and tasks](docs/img/en-home.png)
 
 *Mim koymak* is Turkish for leaving a mark so you don't forget.
 
-> **The interface is in Turkish for now.** An English translation is the contribution we'd welcome most.
+> **The interface is in Turkish and English.** It opens in Turkish; press **EN** at the bottom left to switch. Messages the AI tools read are still in Turkish.
 
 ## The problem
 
@@ -24,7 +24,7 @@ Every AI tool starts from zero. You explain the project to Claude, then again to
 
 | Project page | Task board |
 | --- | --- |
-| ![Project page with checkpoint, notes and tasks](docs/img/proje.png) | ![Task board with three columns](docs/img/gorevler.png) |
+| ![Project page with checkpoint, notes and tasks](docs/img/en-project.png) | ![Task board with three columns](docs/img/en-tasks.png) |
 
 ## How is it different?
 
@@ -110,7 +110,7 @@ To make it a habit, add one line to each tool's global rules file (`~/.claude/CL
 
 Ideas, bug reports and pull requests are welcome, in English or Turkish. Good places to start:
 
-- **English interface**
+- **Another language**: translations live in one file, `static/lang.js`
 - Task descriptions and checklists
 - macOS support
 - More words in the synonym list (`arama.py`, one line per group)

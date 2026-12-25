@@ -3179,3 +3179,6 @@ input[type="range"] {
 .past > div { padding: 11px 0; border-top: 1px solid var(--line); }
 .past > button + div { margin-top: 10px; }
 .past p { max-width: 75ch; overflow-wrap: anywhere; }
+
+/* Dil düğmesi: harf olduğu için simgelerden küçük durur */
+.lang { font-size: 13px; font-weight: 600; }

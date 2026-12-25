@@ -64,6 +64,7 @@
     <div class="side-foot">
       <span id="sync-status" role="status">Bağlanıyor…</span>
       <button class="icon-btn" data-act="refreshState" data-args='[true]' title="Dosyaları yeniden oku" aria-label="Dosyaları yeniden oku"><svg class="i"><use href="#i-sync"/></svg></button>
+      <button class="icon-btn lang" id="lang-btn" data-act="toggleLang" title="English" aria-label="English" lang="en">EN</button>
       <button class="icon-btn" id="theme-btn" data-act="toggleTheme" title="Koyu / açık tema" aria-label="Koyu / açık tema"><svg class="i"><use href="#i-theme"/></svg></button>
     </div>
   </aside>
@@ -327,6 +328,7 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/lang.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
