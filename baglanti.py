@@ -73,11 +73,16 @@ def _status(config: Path, installed: Path) -> str:
     return "bagli" if "bagli" in found else found[0] if found else "yok"
 
 
-def connections() -> list[dict[str, str]]:
+def connections(center: bool = False) -> list[dict[str, str]]:
+    """center: Mim ayrı bir bilgisayarda; araçların ayar dosyası görülemez, yalnız bağlanıp bağlanmadığı bilinir."""
     home, seen = Path.home(), ve.seen_clients()
     out = []
     for key, config, installed, names in TOOLS:
         used = max((at for client, at in seen.items() if any(n in client for n in names)), default="")
+        if center:
+            if key != "claude-desktop":  # Claude Desktop'ın ayar dosyası ağ adresi kabul etmiyor
+                out.append({"id": key, "status": "bagli" if used else "yeni", "config": f"~/{config}", "last_used": used})
+            continue
         status = _status(home / config, home / installed)
         if status == "bagli" and not used:
             status = "bekliyor"  # ayar doğru ama araç daha hiç bağlanmadı

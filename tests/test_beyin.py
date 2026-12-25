@@ -636,6 +636,61 @@ class Connections(VaultCase):
         self.assertEqual(baglanti.try_server(), {"ok": True, "tools": 7})
 
 
+class Center(VaultCase):
+    """Mim tek bilgisayarda durur, diğerlerindeki araçlar /mcp adresinden bağlanır."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.httpd = server.make_server("127.0.0.1", 0)
+        self.port = self.httpd.server_address[1]
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.addCleanup(self.httpd.server_close)
+        self.addCleanup(self.httpd.shutdown)
+        patcher = mock.patch.object(server.BrainRequestHandler, "center", True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def post(self, body, method="POST", path="/mcp", **headers):
+        con = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        self.addCleanup(con.close)
+        con.request(method, path, json.dumps(body) if body is not None else None, {"Content-Type": "application/json", **headers})
+        res = con.getresponse()
+        raw = res.read()
+        return res.status, json.loads(raw) if raw else None, res.getheader("Mcp-Session-Id")
+
+    def init(self, name):
+        return self.post({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                          "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": name}}})
+
+    def call(self, session, name, args):
+        return self.post({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": name, "arguments": args}}, **{"Mcp-Session-Id": session})
+
+    def test_two_tools_share_one_memory(self) -> None:
+        status, reply, claude = self.init("claude-code")
+        self.assertEqual((status, reply["result"]["serverInfo"]["title"]), (200, "Mim"))
+        codex = self.init("codex-mcp-client")[2]
+        self.assertEqual(self.post({"jsonrpc": "2.0", "method": "notifications/initialized"}, **{"Mcp-Session-Id": claude})[:2], (202, None))
+        self.call(claude, "update_project_checkpoint", {"title": "Ortak", "where_i_left": "a"})
+        self.assertEqual(ve.get_project("ortak")["last_ai"], "Claude")  # araya Codex girse de kim yazdıysa o
+        self.call(codex, "update_project_checkpoint", {"slug": "ortak", "where_i_left": "b"})
+        self.assertEqual(ve.get_project("ortak")["last_ai"], "GPT")
+        states = {c["id"]: c["status"] for c in baglanti.connections(center=True)}
+        self.assertEqual(states, {"claude-code": "bagli", "codex": "bagli", "antigravity": "yeni", "cursor": "yeni"})
+
+    def test_web_pages_cannot_use_it(self) -> None:
+        body = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
+        self.assertEqual(self.post(body, Origin=f"http://127.0.0.1:{self.port}")[0], 403)
+        self.assertEqual(self.post(body, Host="kotu.example")[0], 403)
+        self.assertEqual(self.post(body, **{"Content-Type": "text/plain"})[0], 415)
+        self.assertEqual(self.post(None, method="GET")[0], 405)
+
+    def test_closed_unless_center(self) -> None:
+        with mock.patch.object(server.BrainRequestHandler, "center", False):
+            self.assertEqual(self.init("claude-code")[0], 404)
+            self.assertNotIn("mcp_url", self.post(None, method="GET", path="/api/state")[1])
+        self.assertEqual(self.post(None, method="GET", path="/api/state")[1]["mcp_url"], f"http://127.0.0.1:{self.port}/mcp")
+
+
 class DesktopWindow(unittest.TestCase):
     """Pencere yalnız kendi sayfasında gezer; dışarıya yalnız güvenli bağlantılar gider."""
 

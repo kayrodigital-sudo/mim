@@ -58,6 +58,8 @@ sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-webkit-6.0
 | --- | --- |
 | `./baslat.sh --kisayol` | Uygulama menüsüne simge ekler |
 | `./baslat.sh --servis` | Mim'i bilgisayarla birlikte başlatır ve Tailscale ağındaki cihazlara açar |
+| `./baslat.sh --merkez` | Aynısı; ayrıca diğer bilgisayarlarındaki AI araçları da bu Mim'i `http://<ad>:8765/mcp` adresinden kullanır |
+| `./baslat.sh --sunucu http://<ad>:8765` | Pencerede o bilgisayardaki Mim'i açar |
 | `./baslat.sh --servis-kaldir` | Bunu geri alır |
 | `./baslat.sh --yeniden` | Sunucuyu yeniden başlatır |
 | `./baslat.sh --durdur` | Sunucuyu kapatır |
@@ -118,7 +120,7 @@ Obsidian'da `Kanban.md` içinden görev ekleyip taşıyabilirsin. Satır sonunda
 ## Gizlilik ve güvenlik
 
 - Mim'in kendisi buluta bağlanmaz, hesap istemez, kullanım verisi toplamaz. Bir AI aracının okuduğu notlar o aracın sağlayıcısına gider.
-- `--servis` kullanmadıkça yalnız kendi bilgisayarından açılır. `--servis` onu Tailscale ağına da açar. Parola yoktur; güvenmediğin kişilerle paylaştığın bir Tailscale ağında kullanma.
+- `--servis` ya da `--merkez` kullanmadıkça yalnız kendi bilgisayarından açılır. İkisi de onu Tailscale ağına açar; `--merkez` ile o ağdaki AI araçları da hafızayı okuyup yazabilir. Parola yoktur; güvenmediğin kişilerle paylaştığın bir Tailscale ağında kullanma.
 - AI araçları parola ya da API anahtarına benzeyen metni kaydedemez. Bu, yaygın biçimleri yakalar, hepsini değil.
 - Notların `vault/` içindedir ve git'e girmez; kodla birlikte gönderilmez.
 

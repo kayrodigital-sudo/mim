@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 import ag
 import baglanti
+import mcp_server
 import vault_engine as ve
 import yedek
 
@@ -55,18 +56,20 @@ class BrainRequestHandler(BaseHTTPRequestHandler):
     server_version = "Mim"
     sys_version = ""
     allowed_hosts: frozenset[str] = frozenset()
+    center = False  # Mim'in tek yeri burası; AI araçları da ağdan /mcp adresine bağlanır
     remote = False  # Tailscale ağındaki başka bir cihaz için açılan kapı (ag.py)
 
     def log_message(self, fmt: str, *args: object) -> None:
         pass  # Temiz konsol çıktısı; gerçek hatalar _dispatch içinde yazılır
 
     # -- yanıt yardımcıları -------------------------------------------------- #
-    def _send(self, raw: bytes, content_type: str, status: int = 200, cache: str = "no-store") -> None:
+    def _send(self, raw: bytes, content_type: str, status: int = 200, cache: str = "no-store",
+              extra: dict[str, str] | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", cache)
-        for key, val in SECURITY_HEADERS.items():
+        for key, val in {**SECURITY_HEADERS, **(extra or {})}.items():
             self.send_header(key, val)
         self.end_headers()
         self.wfile.write(raw)
@@ -92,7 +95,7 @@ class BrainRequestHandler(BaseHTTPRequestHandler):
         if not same_site and self.path.startswith("/api/"):  # sayfanın kendisine bağlantı verilebilir
             raise RequestError(403, "Başka bir siteden gelen istek reddedildi.")
 
-    def _read_json(self) -> dict[str, Any]:
+    def _read_body(self) -> bytes:
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
@@ -105,7 +108,10 @@ class BrainRequestHandler(BaseHTTPRequestHandler):
         # Türü zorunlu tutmak, başka sitelerin 'basit istek' ile yazmasını da engeller
         if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
             raise RequestError(415, "İstek application/json türünde olmalı.")
-        raw = self.rfile.read(length)
+        return self.rfile.read(length)
+
+    def _read_json(self) -> dict[str, Any]:
+        raw = self._read_body()
         try:
             data = json.loads(raw.decode("utf-8")) if raw else {}
         except ValueError:
@@ -114,12 +120,25 @@ class BrainRequestHandler(BaseHTTPRequestHandler):
             raise RequestError(400, "İstek gövdesi bir JSON nesnesi olmalı.")
         return data
 
+    def _mcp(self, method: str) -> None:
+        """MCP'nin ağ üzerinden hâli (Streamable HTTP): her istek tek JSON yanıt alır."""
+        if method != "POST":
+            self._send(b"", "application/json", 405, extra={"Allow": "POST"})
+            return
+        if self.headers.get("Origin") is not None:  # AI araçları göndermez; gönderen bir web sayfasıdır
+            raise RequestError(403, "Başka bir siteden gelen istek reddedildi.")
+        reply, session = mcp_server.handle_http(self._read_body(), self.headers.get("Mcp-Session-Id") or "")
+        raw = b"" if reply is None else json.dumps(reply, ensure_ascii=False).encode("utf-8", "replace")
+        self._send(raw, "application/json", 202 if reply is None else 200, extra={"Mcp-Session-Id": session})
+
     # -- yönlendirme --------------------------------------------------------- #
     def _dispatch(self, method: str) -> None:
         try:
             self._guard()
             parsed = urlparse(self.path)
-            if parsed.path.startswith("/api/"):
+            if parsed.path == "/mcp" and self.center:
+                self._mcp(method)
+            elif parsed.path.startswith("/api/"):
                 parts = [unquote(p) for p in parsed.path[len("/api/"):].split("/")]
                 query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
                 body = self._read_json() if method in ("POST", "PUT") else {}
@@ -156,13 +175,15 @@ class BrainRequestHandler(BaseHTTPRequestHandler):
                 state = ve.get_full_state()
                 if query.get("rev") == state["rev"]:
                     return 200, {"unchanged": True, "rev": state["rev"]}
+                if self.center:
+                    state["mcp_url"] = f"http://{self.headers.get('Host')}/mcp"
                 return 200, state
             case ("GET", "search", []):
                 return 200, ve.search_brain(query.get("q", ""))
             case ("GET", "trash", []):
                 return 200, {"items": ve.list_trash()}
             case ("GET", "connections", []):
-                return 200, {"items": baglanti.connections()}
+                return 200, {"items": baglanti.connections(self.center)}
             case ("POST", "connections", ["try"]):
                 return 200, baglanti.try_server()
             case ("GET", "backup", []):
@@ -272,12 +293,14 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1", choices=["127.0.0.1", "localhost"],
                         help="Uygulamada parola olmadığı için yalnızca bu bilgisayardan erişilir")
     parser.add_argument("--ag", action="store_true", help="Tailscale ağındaki kendi cihazlarına da aç")
+    parser.add_argument("--merkez", action="store_true", help="Diğer bilgisayarlardaki AI araçları bu Mim'i kullansın (--ag ile)")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
 
     # Port doluysa kasaya dokunmadan çık
     server = make_server(args.host, args.port)
     ve.init_vault()
+    BrainRequestHandler.center = args.merkez
     stop = threading.Event()
     threading.Thread(target=_backup_loop, args=(stop,), daemon=True).start()
     if args.ag:

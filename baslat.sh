@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kullanım: baslat.sh [--yeniden | --durdur | --kisayol | --servis | --servis-kaldir]
+# Kullanım: baslat.sh [--yeniden | --durdur | --kisayol | --servis | --merkez | --servis-kaldir | --sunucu ADRES]
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -7,6 +7,7 @@ PORT="${PORT:-8765}"
 URL="http://127.0.0.1:${PORT}"
 LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ai-ikinci-beyin"
 LOG_FILE="${LOG_DIR}/sunucu.log"
+ADRES_DOSYASI="${XDG_CONFIG_HOME:-$HOME/.config}/mim/sunucu" # Mim başka bir bilgisayardaysa adresi
 
 # Yazılan: "yok" (port boş) | "eski" (bu uygulamanın eski sürümü) | "yabanci" | sürüm numarası
 durum() {
@@ -58,7 +59,7 @@ StartLimitIntervalSec=0
 
 [Service]
 Environment=MIM_SERVIS=1
-ExecStart=/usr/bin/python3 "${APP_DIR}/server.py" --port 8765 --ag
+ExecStart=/usr/bin/python3 "${APP_DIR}/server.py" --port 8765 --ag${MERKEZ:+ --merkez}
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=30
@@ -101,7 +102,8 @@ durdur() {
 kisayol() {
   local dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
   mkdir -p "${dir}"
-  cat >"${dir}/ai-ikinci-beyin.desktop" <<EOF
+  rm -f "${dir}/ai-ikinci-beyin.desktop" # eski ad; masaüstü eski başlığı aklında tutuyordu
+  cat >"${dir}/mim.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Mim
@@ -114,18 +116,40 @@ Categories=Office;Development;
 StartupWMClass=local.ai_ikinci_beyin
 StartupNotify=true
 EOF
-  echo "✅ Uygulama menüsüne eklendi: ${dir}/ai-ikinci-beyin.desktop"
+  echo "✅ Uygulama menüsüne eklendi: ${dir}/mim.desktop"
 }
 
 case "${1:-}" in
   --durdur) durdur; echo "⏹️ Sunucu durduruldu."; exit 0 ;;
   --kisayol) kisayol; exit 0 ;;
   --servis) servis; exit 0 ;;
+  --merkez) MERKEZ=1; servis; exit 0 ;;
+  --sunucu)
+    if [ -n "${2:-}" ]; then
+      mkdir -p "$(dirname "${ADRES_DOSYASI}")"; printf '%s\n' "${2%/}" >"${ADRES_DOSYASI}"
+      echo "✅ Mim penceresi artık şurayı açacak: ${2%/}"
+    else
+      rm -f "${ADRES_DOSYASI}"; echo "✅ Mim penceresi artık bu bilgisayardaki Mim'i açacak."
+    fi
+    exit 0 ;;
   --servis-kaldir) servis_kaldir; exit 0 ;;
   --yeniden) durdur ;;
   "") ;;
-  *) echo "Kullanım: baslat.sh [--yeniden | --durdur | --kisayol | --servis | --servis-kaldir]" >&2; exit 2 ;;
+  *) echo "Kullanım: baslat.sh [--yeniden | --durdur | --kisayol | --servis | --merkez | --servis-kaldir | --sunucu ADRES]" >&2; exit 2 ;;
 esac
+
+# Mim başka bir bilgisayarda: burada sunucu açılmaz, yalnız pencere
+if [ "${PORT}" = "8765" ] && [ -s "${ADRES_DOSYASI}" ]; then
+  URL="$(cat "${ADRES_DOSYASI}")"
+  mkdir -p "${LOG_DIR}"
+  if [ "${PENCERE:-1}" = "tarayici" ]; then
+    nohup xdg-open "${URL}" >/dev/null 2>&1 </dev/null &
+  else
+    nohup /usr/bin/python3 "${APP_DIR}/pencere.py" --adres "${URL}" >"${LOG_DIR}/pencere.log" 2>&1 </dev/null &
+  fi
+  echo "Mim açıldı: ${URL}"
+  exit 0
+fi
 
 DURUM="$(durum)"
 if [ "${DURUM}" = "yabanci" ]; then

@@ -24,7 +24,7 @@ from typing import Any, Callable
 import arama
 from vault_store import VaultLock, atomic_write, fold, join_document, read_text, split_document
 
-VERSION = "2.3.0"
+VERSION = "2.4.0"
 
 BASE_DIR = Path(__file__).resolve().parent
 VAULT_DIR = Path(os.environ.get("IKINCI_BEYIN_VAULT") or BASE_DIR / "vault").expanduser().resolve()

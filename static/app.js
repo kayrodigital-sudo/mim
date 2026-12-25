@@ -550,7 +550,7 @@ function renderProjectPage() {
         <span class="meta">${metaLine(STATUS_LABELS[p.status] || escapeHtml(p.status), tr("%{0}", p.progress), escapeHtml(p.stack), `${who(p.last_ai)}, ${ago(p.updated)}`)}</span>
       </div>
       <div class="actions">
-        ${p.repo_path ? `<button class="btn" ${act("openFolder", p.slug)}>${tr("Klasörü aç")}</button>` : ""}
+        ${p.repo_path && !STATE.mcp_url ? `<button class="btn" ${act("openFolder", p.slug)}>${tr("Klasörü aç")}</button>` : ""}
         <button class="btn" ${act("openProjectModal", p.slug)}>${tr("Güncelle")}</button>
         <button class="btn btn-primary" ${act("copyAiHandoff", p.slug)}>${icon("copy")}${tr("AI için özeti kopyala")}</button>
       </div>
@@ -669,7 +669,7 @@ function renderHomeFocus(p) {
       <div class="actions">
         <button class="btn btn-primary" ${act("copyAiHandoff", p.slug)}>${icon("copy")}${tr("AI için özeti kopyala")}</button>
         <button class="btn" ${act("openProjectModal", p.slug)}>${tr("Güncelle")}</button>
-        ${p.repo_path ? `<button class="btn" ${act("openFolder", p.slug)}>${tr("Klasörü aç")}</button>` : ""}
+        ${p.repo_path && !STATE.mcp_url ? `<button class="btn" ${act("openFolder", p.slug)}>${tr("Klasörü aç")}</button>` : ""}
       </div>
       ${gitHtml(p)}
     </section>${due}`;
@@ -821,7 +821,7 @@ function taskCountHtml(p) {
 const projectTools = (p) => `
   <div class="tools">
     ${iconBtn("copy", tr("AI için özeti kopyala"), act("copyAiHandoff", p.slug))}
-    ${p.repo_path ? iconBtn("open", tr("Klasörü aç"), act("openFolder", p.slug)) : ""}
+    ${p.repo_path && !STATE.mcp_url ? iconBtn("open", tr("Klasörü aç"), act("openFolder", p.slug)) : ""}
     ${iconBtn("edit", tr("Güncelle"), act("openProjectModal", p.slug))}
   </div>`;
 
@@ -1275,7 +1275,7 @@ const AI_TOOLS = {
   cursor: ["Cursor", "json"], "claude-desktop": ["Claude Desktop", "json"],
 };
 const AI_STATES = {
-  bagli: tr("Bağlandı"), bekliyor: tr("Ayarı hazır, henüz hiç bağlanmadı"), yok: tr("Bağlı değil"), "kurulu-degil": tr("Bu bilgisayarda bulunamadı"), kapali: tr("Eklenmiş ama kapalı"),
+  bagli: tr("Bağlandı"), bekliyor: tr("Ayarı hazır, henüz hiç bağlanmadı"), yok: tr("Bağlı değil"), yeni: tr("Henüz hiç bağlanmadı"), "kurulu-degil": tr("Bu bilgisayarda bulunamadı"), kapali: tr("Eklenmiş ama kapalı"),
   eski: tr("Uygulamanın eski yerini gösteriyor"), "baska-kasa": tr("Başka bir kasaya bağlı"), okunamadi: tr("Ayar dosyası okunamadı"),
 };
 let connections = [];
@@ -1283,6 +1283,13 @@ let openTool = null; // kurulum adımları açık olan araç
 
 // Kasa uygulamanın yanında değilse araca yerini de söylemek gerekir; yoksa başka kasaya yazar
 function setupText(kind) {
+  const url = STATE.mcp_url;
+  if (url) {
+    if (kind === "cli") return `claude mcp add --transport http --scope user ai-ikinci-beyin ${url}`;
+    if (kind === "toml") return `[mcp_servers.ai-ikinci-beyin]\nurl = ${JSON.stringify(url)}`;
+    const key = openTool === "antigravity" ? "serverUrl" : "url";
+    return JSON.stringify({ mcpServers: { "ai-ikinci-beyin": { [key]: url } } }, null, 2);
+  }
   const path = STATE.mcp_server_path;
   const vault = STATE.vault_path === path.replace(/mcp_server\.py$/, "vault") ? null : STATE.vault_path;
   const quote = (s) => `'${s.replace(/'/g, "'\\''")}'`;
@@ -1308,10 +1315,11 @@ function setupHtml(c) {
       ? tr("Bunu yapıştır. Dosyada başka araçlar varsa yalnız <code>\"ai-ikinci-beyin\"</code> bölümünü eskisinin yerine yaz:")
       : tr("Bunu yapıştır. Dosyada başka araçlar varsa yalnız <code>\"ai-ikinci-beyin\"</code> bölümünü onların yanına ekle:")],
   };
-  if (c.status === "bekliyor") return `<div class="setup"><p class="hint">${tr("Ayar {0} dosyasında hazır. {1} uygulamasını kapatıp aç. İlk bağlandığında burada işaretlenir.", file, AI_TOOLS[c.id][0])}</p></div>`;
-  if (c.status === "bagli") return `<div class="setup"><p class="hint">${tr("Yapman gereken bir şey yok. Ayar {0} dosyasında duruyor.", file)}</p></div>`;
-  if (c.status === "okunamadi") return `<div class="setup"><p class="hint">${tr("{0} dosyasında yazım hatası var ya da dosya açılamıyor. Düzelttikten sonra yukarıdaki “Hafızayı dene”ye bas.", file)}</p></div>`;
-  if (c.status === "kapali") return `<div class="setup"><p class="hint">${tr("{0} dosyasında <code>ai-ikinci-beyin</code> kapatılmış. {1} satırını silince açılır.", file, kind === "toml" ? "<code>enabled = false</code>" : "<code>\"disabled\": true</code>")}</p></div>`;
+  if (STATE.mcp_url) add[kind].unshift(tr("Bunu, aracı kullandığın her bilgisayarda bir kez yap. O bilgisayarda Tailscale açık olmalı."));
+  else if (c.status === "bekliyor") return `<div class="setup"><p class="hint">${tr("Ayar {0} dosyasında hazır. {1} uygulamasını kapatıp aç. İlk bağlandığında burada işaretlenir.", file, AI_TOOLS[c.id][0])}</p></div>`;
+  else if (c.status === "bagli") return `<div class="setup"><p class="hint">${tr("Yapman gereken bir şey yok. Ayar {0} dosyasında duruyor.", file)}</p></div>`;
+  else if (c.status === "okunamadi") return `<div class="setup"><p class="hint">${tr("{0} dosyasında yazım hatası var ya da dosya açılamıyor. Düzelttikten sonra yukarıdaki “Hafızayı dene”ye bas.", file)}</p></div>`;
+  else if (c.status === "kapali") return `<div class="setup"><p class="hint">${tr("{0} dosyasında <code>ai-ikinci-beyin</code> kapatılmış. {1} satırını silince açılır.", file, kind === "toml" ? "<code>enabled = false</code>" : "<code>\"disabled\": true</code>")}</p></div>`;
   const steps = add[kind];
   return `
     <div class="setup">
@@ -1327,7 +1335,7 @@ function renderAiTools() {
   const waits = (c) => c.status === "bekliyor";
   $("ai-tools").innerHTML = [...connections].sort((a, b) => rank(a) - rank(b)).filter((c) => AI_TOOLS[c.id]).map((c) => {
     const on = c.status === "bagli";
-    const warn = !on && !["yok", "kurulu-degil", "bekliyor"].includes(c.status);
+    const warn = !on && !["yok", "yeni", "kurulu-degil", "bekliyor"].includes(c.status);
     const open = openTool === c.id;
     return `
       <div class="ai-tool ${on ? "on" : ""}">

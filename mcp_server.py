@@ -10,7 +10,9 @@ from __future__ import annotations
 import json
 import re
 import sys
+import threading
 import traceback
+import uuid
 from typing import Any
 
 import vault_engine as ve
@@ -442,6 +444,26 @@ def handle_message(raw: bytes) -> Any:
     except Exception:
         traceback.print_exc(file=sys.stderr)
         return _error(message.get("id") if isinstance(message, dict) else None, -32603, "Sunucu hatası")
+
+
+_http_lock = threading.Lock()
+
+
+def handle_http(raw: bytes, session: str) -> tuple[Any, str]:
+    """
+    Ağdaki bir aracın isteği (server.py, /mcp). Oturum tutulmaz: aracın adı oturum kimliğinin içindedir,
+    böylece sunucu yeniden başlayınca bağlı araçlar kopmaz.
+    """
+    global client_model, client_name
+    with _http_lock:
+        client_name = session.rsplit(".", 1)[0] if re.fullmatch(r"[a-z0-9_-]{1,40}\.[0-9a-f]{32}", session) else ""
+        client_model = next((label for key, label in CLIENT_NAMES if key in client_name), client_name)
+        before = client_name
+        reply = handle_message(raw)
+        if client_name != before or not session:
+            slug = re.sub(r"[^a-z0-9_-]+", "-", client_name.lower())[:40].strip("-") or "arac"
+            session = f"{slug}.{uuid.uuid4().hex}"
+    return reply, session
 
 
 def main() -> None:

@@ -60,6 +60,8 @@ sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-webkit-6.0
 | --- | --- |
 | `./baslat.sh --kisayol` | Adds Mim to the application menu |
 | `./baslat.sh --servis` | Starts Mim with your computer and opens it to devices on your Tailscale network |
+| `./baslat.sh --merkez` | Same, and lets AI tools on your other computers use this Mim at `http://<name>:8765/mcp` |
+| `./baslat.sh --sunucu http://<name>:8765` | Opens the Mim on that other computer in this window |
 | `./baslat.sh --durdur` | Stops the server |
 
 ## Connect your AI tools
@@ -102,7 +104,7 @@ To make it a habit, add one line to each tool's global rules file (`~/.claude/CL
 ## Privacy and security
 
 - Mim itself makes no cloud calls and has no account or telemetry. Notes an AI tool reads do go to that tool's provider.
-- It listens only on your own computer unless you run `--servis`, which also opens it to your Tailscale network. There is no password, so don't use that on a tailnet you share with people you don't trust.
+- It listens only on your own computer unless you run `--servis` or `--merkez`, which also open it to your Tailscale network. With `--merkez`, AI tools on that network can read and write the memory too. There is no password, so don't use that on a tailnet you share with people you don't trust.
 - AI tools are blocked from saving text that looks like a password or API key. This catches common formats, not everything.
 - Your notes live in `vault/`, which is git-ignored, so they don't get pushed with the code.
 

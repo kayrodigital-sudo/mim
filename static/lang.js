@@ -204,6 +204,8 @@ const EN = {
   "Bağlandı": "Connected",
   "Ayarı hazır, henüz hiç bağlanmadı": "Set up, but hasn't connected yet",
   "Bağlı değil": "Not connected",
+  "Henüz hiç bağlanmadı": "Hasn't connected yet",
+  "Bunu, aracı kullandığın her bilgisayarda bir kez yap. O bilgisayarda Tailscale açık olmalı.": "Do this once on every computer where you use the tool. Tailscale must be running there.",
   "Bu bilgisayarda bulunamadı": "Not found on this computer",
   "Eklenmiş ama kapalı": "Added but turned off",
   "Uygulamanın eski yerini gösteriyor": "Points to Mim's old location",

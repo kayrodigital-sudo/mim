@@ -49,11 +49,11 @@ def read_window() -> dict:
 
 
 class BrainApp(Gtk.Application):
-    def __init__(self, port: int, owns_server: bool) -> None:
+    def __init__(self, port: int, owns_server: bool, address: str = "") -> None:
         # Ayrı porttaki deneme kopyası asıl uygulamanın penceresine karışmaz
         super().__init__(application_id=APP_ID if port == 8765 else f"{APP_ID}.p{port}")
         self.port = port
-        self.url = f"http://127.0.0.1:{port}/"
+        self.url = f"{(address or f'http://127.0.0.1:{port}').rstrip('/')}/"
         self.owns_server = owns_server
         self.window: Gtk.ApplicationWindow | None = None
         self.view: WebKit.WebView | None = None
@@ -184,11 +184,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Mim penceresi")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--sunucu-benim", action="store_true", help="Pencere kapanınca sunucuyu da kapat")
+    parser.add_argument("--adres", default="", help="Mim başka bir bilgisayardaysa onun adresi")
     args = parser.parse_args()
     os.environ["PORT"] = str(args.port)
     GLib.set_prgname(APP_ID)
     GLib.set_application_name(APP_NAME)
-    app = BrainApp(args.port, args.sunucu_benim)
+    app = BrainApp(args.port, args.sunucu_benim, args.adres)
     code = app.run([sys.argv[0]])
     if app.reopen:
         subprocess.Popen([str(BASE_DIR / "baslat.sh")], start_new_session=True)
