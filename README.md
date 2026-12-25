@@ -42,7 +42,7 @@ There are good tools in this space, and some do things Mim doesn't. Based on the
 
 ## Quick start
 
-You need Linux and Python 3. `git` is optional, for automatic version history. Developed on Ubuntu with Python 3.12. macOS and Windows are untested.
+You need Linux and Python 3.11 or newer. `git` is optional, for automatic version history. Developed on Ubuntu with Python 3.12. macOS and Windows are untested.
 
 ```bash
 git clone https://github.com/kayrodigital-sudo/mim.git

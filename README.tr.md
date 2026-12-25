@@ -40,7 +40,7 @@ Bu alanda iyi araçlar var, bazıları Mim'in yapmadığı şeyleri yapıyor. Ar
 
 ## Kurulum
 
-Linux ve Python 3 gerekir. `git` isteğe bağlıdır, otomatik sürüm geçmişi için kullanılır. Ubuntu ve Python 3.12 üzerinde geliştirildi. macOS ve Windows denenmedi.
+Linux ve Python 3.11 ya da üstü gerekir. `git` isteğe bağlıdır, otomatik sürüm geçmişi için kullanılır. Ubuntu ve Python 3.12 üzerinde geliştirildi. macOS ve Windows denenmedi.
 
 ```bash
 git clone https://github.com/kayrodigital-sudo/mim.git
